@@ -3,424 +3,881 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Truth & Dare Duo</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Truth & Dare Multiplayer</title>
 
-:root {
-  --bg:#100f1d;
-  --card:#1c1a2d;
-  --text:#fff;
-  --muted:#aaa6bd;
-  --pink:#ff5488;
-  --purple:#9565ff;
-}
-*{box-sizing:border-box}
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
 body{
- margin:0;background:var(--bg);color:var(--text);
- font-family:Poppins,sans-serif;min-height:100vh;
- background-image:radial-gradient(circle at 15% 5%,#41205b 0,transparent 35%),
- radial-gradient(circle at 90% 90%,#29205b 0,transparent 35%);
+ font-family:Arial,sans-serif;
+ background:radial-gradient(circle at top,#35164c,#11101c 70%);
+ color:white;min-height:100vh;padding:22px 15px;
 }
-.container{max-width:550px;margin:auto;padding:22px 16px 45px}
-header{text-align:center;padding:20px 0 25px}
-.logo{font-size:42px}
-h1{font-size:30px;margin:5px 0}
-h1 span{color:var(--pink)}
-.sub{color:var(--muted);font-size:13px}
+.container{max-width:650px;margin:auto}
+header{text-align:center;padding:25px 0 35px}
+.logo{font-size:55px}
+h1{font-size:36px;margin:14px 0}
+h1 span{color:#ff4c9a}
+.subtitle{color:#b7a9c9}
 .card{
- background:rgba(28,26,45,.95);border:1px solid #39344f;
- border-radius:20px;padding:22px;margin:15px 0;
- box-shadow:0 12px 35px #0003;
+ background:#201c2d;border:1px solid #42364e;
+ border-radius:22px;padding:23px;margin-bottom:20px;
 }
-h2{font-size:19px;margin:0 0 15px}
-input{
- width:100%;padding:14px;border-radius:12px;
- border:1px solid #45405d;background:#11101d;
- color:white;font:inherit;outline:none;margin:7px 0 13px;
+h2{font-size:22px;margin-bottom:20px}
+input,select{
+ width:100%;padding:17px;border-radius:14px;
+ border:1px solid #50465f;background:#11101c;
+ color:white;font-size:17px;margin-bottom:14px;
+ outline:none;
 }
-input:focus{border-color:var(--purple)}
+input::placeholder{color:#827b8e}
 button{
- border:0;border-radius:12px;padding:13px 16px;
- font:600 14px Poppins;cursor:pointer;color:white;
- transition:.2s;
+ border:0;border-radius:14px;padding:16px;
+ font-size:16px;font-weight:bold;cursor:pointer;
+ color:white;width:100%;margin-top:8px;
+ background:linear-gradient(100deg,#fa428e,#9955ff);
 }
-button:disabled{opacity:.4;cursor:not-allowed}
-button:active{transform:scale(.97)}
-.primary{background:linear-gradient(110deg,var(--pink),var(--purple));width:100%}
-.secondary{background:#343047}
-.truth{background:#2877c9;flex:1}
-.dare{background:#d7477c;flex:1}
-.row{display:flex;gap:10px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.secondary{background:#383047}
+.danger{background:#a83250}
 .hidden{display:none!important}
-.muted{color:var(--muted);font-size:12px}
-.center{text-align:center}
+.status{text-align:center;color:#ffce78;margin:20px 0}
+.small{text-align:center;color:#9e94aa;margin-top:30px;line-height:1.7}
+#message{text-align:center;color:#ffcf80;margin:15px 0;line-height:1.5}
 .room-code{
- font-size:30px;font-weight:800;letter-spacing:7px;
- color:#ff78aa;margin:10px;
+ font-size:38px;letter-spacing:8px;color:#ff69b4;
+ font-weight:bold;text-align:center;padding:18px;
 }
-.players{display:flex;gap:12px}
+.players{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
 .player{
- flex:1;background:#29263b;padding:14px 8px;
- border-radius:14px;text-align:center;border:1px solid transparent;
+ background:#151321;border:1px solid #51405d;
+ padding:15px 7px;border-radius:15px;text-align:center;
+ min-width:0;overflow-wrap:anywhere;
 }
-.player.active{border-color:var(--pink);background:#39253e}
-.player .emoji{font-size:25px}
-.player b{display:block;font-size:13px;overflow-wrap:anywhere}
-.player small{color:var(--muted)}
-.badge{
- display:inline-block;background:#39304c;
- padding:6px 13px;border-radius:30px;
- color:#ff83ac;font-size:12px;
+.player.active{border:2px solid #ff55a0;background:#302039}
+.player-name{font-weight:bold;margin-top:8px}
+.badge{font-size:12px;color:#c5b4d7;margin-top:6px}
+.question{
+ background:#151321;border:1px solid #594168;
+ border-radius:20px;padding:28px 16px;text-align:center;
+ margin:20px 0;min-height:155px;
+ display:flex;flex-direction:column;justify-content:center;
 }
-.challenge{
- text-align:center;padding:30px 15px;
- background:linear-gradient(140deg,#302044,#252044);
- border-radius:17px;margin:18px 0;
+.question-type{color:#ff70b5;font-size:15px;font-weight:bold}
+.question-text{font-size:22px;line-height:1.5;margin-top:16px}
+.note{color:#b9a9ca;font-size:13px;text-align:center;margin-top:15px}
+.progress{
+ height:8px;background:#393044;border-radius:20px;
+ overflow:hidden;margin:14px 0;
 }
-.challenge .type{font-size:12px;letter-spacing:2px;color:#ff83ac}
-.challenge p{font-size:19px;font-weight:600;line-height:1.6}
-.score{display:flex;justify-content:space-around;text-align:center}
-.score strong{font-size:25px;color:#ff83ac}
-.notice{color:#ffc36b;font-size:12px;text-align:center;margin:12px}
-#status{font-size:12px;color:#aaa;text-align:center;margin:10px}
-footer{text-align:center;color:#817d92;font-size:11px;padding:20px}
+.progress div{
+ height:100%;background:linear-gradient(90deg,#fa428e,#9955ff);
+ width:0%;transition:width .2s;
+}
+@media(max-width:400px){
+ h1{font-size:31px}.card{padding:18px}
+ .question-text{font-size:20px}
+}
 </style>
 </head>
+
 <body>
 <div class="container">
 
 <header>
- <div class="logo">🎲💗</div>
+ <div class="logo">🎲 💗</div>
  <h1>Truth <span>&</span> Dare</h1>
- <div class="sub">Two players. One game. Unlimited fun.</div>
+ <p class="subtitle">2–8 Players. One Game. Unlimited Fun.</p>
 </header>
 
-<div id="setup">
+<!-- HOME -->
+<section id="home">
+
  <div class="card">
   <h2>👤 Your Name</h2>
-  <input id="myName" maxlength="18" placeholder="Enter your name">
-  <button class="primary" onclick="createRoom()">＋ Create New Room</button>
+  <input id="playerName" maxlength="20" placeholder="Enter your name">
+
+  <h2>👥 Maximum Players</h2>
+  <select id="maxPlayers">
+   <option value="2">2 Players</option>
+   <option value="3">3 Players</option>
+   <option value="4">4 Players</option>
+   <option value="5">5 Players</option>
+   <option value="6">6 Players</option>
+   <option value="7">7 Players</option>
+   <option value="8" selected>8 Players</option>
+  </select>
+
+  <button id="createBtn" disabled>+ Create New Room</button>
  </div>
+
  <div class="card">
   <h2>🔗 Join a Room</h2>
-  <input id="joinCode" maxlength="6" placeholder="Enter 6-digit room code">
-  <button class="primary" onclick="joinRoom()">Join Game →</button>
+  <input id="roomInput" maxlength="6" inputmode="numeric"
+  placeholder="Enter 6-digit room code">
+  <button id="joinBtn" disabled>Join Game →</button>
  </div>
- <div class="notice">🌐 Both players need an internet connection.</div>
-</div>
 
-<div id="game" class="hidden">
- <div class="card center">
-  <div class="muted">ROOM CODE · SHARE WITH YOUR FRIEND</div>
-  <div class="room-code" id="roomCode">------</div>
-  <button class="secondary" onclick="copyCode()">📋 Copy Code</button>
-  <div id="roomStatus" class="muted" style="margin-top:12px">Waiting for player 2...</div>
+ <div class="status" id="connection">Connecting to Firebase...</div>
+</section>
+
+<!-- WAITING -->
+<section id="waiting" class="hidden">
+
+ <div class="card">
+  <h2>🎮 Your Game Room</h2>
+  <p style="text-align:center;color:#b8a9c8">
+   Share this code with your friends
+  </p>
+  <div class="room-code" id="roomCode"></div>
+  <button class="secondary" id="copyBtn">📋 Copy Room Code</button>
  </div>
 
  <div class="card">
-  <h2>👥 Players</h2>
-  <div class="players">
-   <div class="player" id="p1">
-    <div class="emoji">🧑</div><b id="name1">Player 1</b><small>0 points</small>
-   </div>
-   <div class="player" id="p2">
-    <div class="emoji">👤</div><b id="name2">Waiting...</b><small>0 points</small>
-   </div>
-  </div>
+  <h2>👥 Players Joined</h2>
+  <div class="progress"><div id="progressBar"></div></div>
+  <p id="playerCountText" class="note"></p>
+  <div class="players" id="waitingPlayers"></div>
+  <p class="note" id="waitingText"></p>
+  <button id="startBtn" class="hidden">🚀 Start Game</button>
  </div>
 
- <div class="card center">
-  <div class="badge" id="turnBadge">Waiting...</div>
-  <h2 style="margin-top:15px" id="turnTitle">Game is ready!</h2>
-  <div id="challengeBox" class="challenge hidden">
-   <div class="type" id="challengeType"></div>
-   <p id="challengeText"></p>
-  </div>
+</section>
 
-  <div id="choiceButtons" class="row" style="margin-top:20px">
-   <button class="truth" onclick="choose('truth')">💬 TRUTH</button>
-   <button class="dare" onclick="choose('dare')">🔥 DARE</button>
-  </div>
+<!-- GAME -->
+<section id="game" class="hidden">
 
-  <div id="actionButtons" class="hidden" style="margin-top:15px">
-   <button class="primary" id="doneBtn" onclick="completeChallenge()">✓ Completed</button>
-   <button class="secondary" style="width:100%;margin-top:9px" onclick="skipChallenge()">⏭ Skip Challenge</button>
-  </div>
-
-  <div id="waitText" class="muted hidden" style="margin-top:15px">
-   Waiting for the other player...
-  </div>
+ <div class="card">
+  <h2>🏠 Room: <span id="gameCode"></span></h2>
+  <div class="players" id="gamePlayers"></div>
  </div>
 
  <div class="card">
-  <h2>🏆 Scoreboard</h2>
-  <div class="score">
-   <div><strong id="score1">0</strong><div id="scoreName1">Player 1</div></div>
-   <div><strong id="score2">0</strong><div id="scoreName2">Player 2</div></div>
+  <h2 style="text-align:center">🎯 Truth or Dare</h2>
+  <div class="status" id="turnText"></div>
+
+  <div id="choiceArea">
+   <button id="truthBtn">💙 TRUTH</button>
+   <button id="dareBtn">❤️ DARE</button>
+  </div>
+
+  <div id="questionArea" class="hidden">
+   <div class="question">
+    <div class="question-type" id="questionType"></div>
+    <div class="question-text" id="questionText"></div>
+   </div>
+   <button class="secondary" id="skipBtn">🔄 Skip Question</button>
+   <button id="doneBtn">✓ Done - Next Turn</button>
   </div>
  </div>
- <button class="secondary" style="width:100%" onclick="leaveGame()">← Leave Room</button>
-</div>
 
-<div id="status">Connecting...</div>
-<footer>Made for two friends 💜 Play respectfully. Skipping is always okay.</footer>
+ <button class="danger" id="leaveBtn">Leave Game</button>
+</section>
+
+<p id="message"></p>
+
+<p class="small">
+ 🌐 All players need an internet connection.<br><br>
+ Made for friends 💜 Play respectfully.
+ Skipping is always okay.
+</p>
 </div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {
- getDatabase, ref, set, get, update, onValue, runTransaction
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-// 1. Paste your Firebase configuration here
+// ==========================================
+// FIREBASE IMPORTS
+// ==========================================
+
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+ getAuth,onAuthStateChanged,signInAnonymously
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+ getDatabase,ref,update,remove,onValue,runTransaction
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+// ==========================================
+// FIREBASE CONFIGURATION
+// ==========================================
+
 const firebaseConfig = {
- apiKey: "YOUR_API_KEY",
- authDomain: "YOUR_PROJECT.firebaseapp.com",
- databaseURL: "YOUR_DATABASE_URL",
+ apiKey: "  ",
+ authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+ databaseURL: "https://thruth-and-dare-397e4-default-rtdb.asia-southeast1.firebasedatabase.app/",
  projectId: "YOUR_PROJECT_ID",
- storageBucket: "YOUR_PROJECT.appspot.com",
+ storageBucket: "YOUR_STORAGE_BUCKET",
  messagingSenderId: "YOUR_SENDER_ID",
  appId: "YOUR_APP_ID"
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getDatabase(app);
+// ==========================================
 
-let uid = null, room = null, unsubscribe = null;
-let roomData = null, busy = false;
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getDatabase(app);
 
-const $ = id => document.getElementById(id);
+let currentUser=null;
+let currentRoom=null;
+let currentRoomData=null;
+let unsubscribe=null;
+let busy=false;
 
-const truths = [
- "Tumhari sabse funny childhood memory kya hai?",
- "Tumhara sabse bada secret talent kya hai?",
- "Tumne kabhi kisi se jhooth bola hai? Kis baat par?",
- "Tumhari sabse embarrassing moment kya thi?",
- "Tumhara dream travel destination kya hai?",
- "Tumhe apni kaunsi aadat sabse achhi lagti hai?",
- "Tumne last time kab dil se hansi ki thi?",
- "Tumhara favourite person kaun hai aur kyun?",
- "Tumhari sabse funny nickname kya hai?",
- "Aisi kaunsi baat hai jo bahut kam log jaante hain?",
- "Tumhari life ka sabse achha din kaunsa tha?",
- "Agar ek superpower mile toh kya choose karoge?",
- "Tumhe kis cheez se sabse zyada dar lagta hai?",
- "Tumhari favourite memory hum dono ki kaunsi hai?",
- "Tum apne future self ko kya advice doge?"
-];
+const $=id=>document.getElementById(id);
 
-const dares = [
- "30 seconds tak robot ki tarah baat karo.",
- "Apni favourite movie ka dialogue bolo.",
- "Ek funny face banao.",
- "20 seconds tak bina hase serious raho.",
- "Apne naam ka ek funny rhyme banao.",
- "Agli 2 turns tak sirf questions mein baat karo.",
- "Ek gaana hum karo.",
- "Apne dost ki 3 achhi qualities batao.",
- "10 seconds ka funny dance karo.",
- "Kisi cartoon character ki awaaz nikalo.",
- "Ek tongue twister 3 baar bolo.",
- "Apni best funny acting dikhao.",
- "Ek imaginary product ka advertisement karo.",
- "Apne favourite animal ki acting karo.",
- "Apne dost ko ek funny title do."
-];
-
-async function init() {
- try {
-  const result = await signInAnonymously(auth);
-  uid = result.user.uid;
-  $("status").textContent = "🟢 Connected";
- } catch(e) {
-  $("status").textContent = "Connection error: " + e.message;
- }
-}
-await init();
-
-function randomCode() {
- return Math.floor(100000 + Math.random()*900000).toString();
+function message(text){
+ $("message").textContent=text;
 }
 
-function cleanName() {
- const name = $("myName").value.trim();
- if (!name) throw new Error("Please enter your name.");
- return name.slice(0,18);
-}
-
-window.createRoom = async function() {
- try {
-  if(!uid) throw new Error("Firebase is not connected.");
-  const name = cleanName();
-  let code, snapshot;
-  do {
-   code = randomCode();
-   snapshot = await get(ref(db,"rooms/"+code));
-  } while(snapshot.exists());
-
-  room = code;
-  await set(ref(db,"rooms/"+room),{
-   players:{
-    [uid]:{name,score:0}
-   },
-   host:uid,
-   currentPlayer:uid,
-   card:null,
-   createdAt:Date.now()
-  });
-  startGame();
- } catch(e) { alert(e.message); }
-};
-
-window.joinRoom = async function() {
- try {
-  if(!uid) throw new Error("Firebase is not connected.");
-  const name = cleanName();
-  const code = $("joinCode").value.trim();
-  if(!/^\d{6}$/.test(code)) throw new Error("Enter a valid 6-digit code.");
-
-  const roomRef = ref(db,"rooms/"+code);
-  const snap = await get(roomRef);
-  if(!snap.exists()) throw new Error("Room not found.");
-
-  const data = snap.val();
-  const players = data.players || {};
-  if(players[uid]) {
-   room = code;
-   startGame();
-   return;
-  }
-  if(Object.keys(players).length >= 2)
-   throw new Error("This room is already full.");
-
-  room = code;
-  await update(roomRef,{
-   ["players/"+uid]:{name,score:0}
-  });
-  startGame();
- } catch(e) { alert(e.message); }
-};
-
-function startGame() {
- $("setup").classList.add("hidden");
- $("game").classList.remove("hidden");
- $("roomCode").textContent = room;
- if(unsubscribe) unsubscribe();
-
- unsubscribe = onValue(ref(db,"rooms/"+room),snap=>{
-  if(!snap.exists()) {
-   $("status").textContent = "Room no longer exists.";
-   return;
-  }
-  roomData = snap.val();
-  render();
+function showScreen(id){
+ ["home","waiting","game"].forEach(s=>{
+  $(s).classList.toggle("hidden",s!==id);
  });
 }
 
-function render() {
- const players = roomData.players || {};
- const ids = Object.keys(players);
- const first = ids[0], second = ids[1];
- const pA = first ? players[first] : null;
- const pB = second ? players[second] : null;
-
- $("name1").textContent = pA?.name || "Player 1";
- $("name2").textContent = pB?.name || "Waiting...";
- $("score1").textContent = pA?.score || 0;
- $("score2").textContent = pB?.score || 0;
- $("scoreName1").textContent = pA?.name || "Player 1";
- $("scoreName2").textContent = pB?.name || "Player 2";
- $("p1").classList.toggle("active",roomData.currentPlayer===first);
- $("p2").classList.toggle("active",!!second && roomData.currentPlayer===second);
- $("p1").querySelector("small").textContent=(pA?.score||0)+" points";
- $("p2").querySelector("small").textContent=(pB?.score||0)+" points";
-
- const ready = ids.length === 2;
- $("roomStatus").textContent = ready ? "🟢 Both players connected" : "⏳ Waiting for player 2...";
- const isMyTurn = roomData.currentPlayer === uid;
- const turnPlayer = players[roomData.currentPlayer];
-
- $("turnBadge").textContent = turnPlayer ? "🎯 "+turnPlayer.name+"'s turn" : "Waiting...";
- $("turnTitle").textContent = isMyTurn ? "Your turn! Choose one" : "Waiting for your friend";
-
- $("choiceButtons").classList.toggle("hidden",!ready || !isMyTurn || !!roomData.card);
- $("waitText").classList.toggle("hidden",!ready || isMyTurn || !roomData.card);
- $("actionButtons").classList.toggle("hidden",!isMyTurn || !roomData.card);
-
- $("challengeBox").classList.toggle("hidden",!roomData.card);
- if(roomData.card) {
-  $("challengeType").textContent=roomData.card.type.toUpperCase();
-  $("challengeText").textContent=roomData.card.text;
-  $("doneBtn").disabled=busy;
- }
+function cleanName(){
+ return $("playerName").value.trim().slice(0,20);
 }
 
-function getRandomCard(type) {
- const list = type==="truth" ? truths : dares;
+function playerEntries(data){
+ return Object.entries(data.players||{})
+ .sort((a,b)=>a[1].order-b[1].order);
+}
+
+function playerCount(data){
+ return Object.keys(data.players||{}).length;
+}
+
+function randomCode(){
+ return String(Math.floor(100000+Math.random()*900000));
+}
+
+// ==========================================
+// QUESTIONS
+// ==========================================
+
+const truths=[
+ "Tumhari sabse funny childhood memory kya hai?",
+ "Tumhara favourite song kaunsa hai?",
+ "Tumhari sabse funny habit kya hai?",
+ "Tum kis jagah ghoomna chahte ho?",
+ "Tumhara dream job kya hai?",
+ "Tumhari favourite movie kaunsi hai?",
+ "Tumhe kis baat par sabse zyada hasi aati hai?",
+ "Tumhara favourite food kya hai?",
+ "Tumhari koi hidden talent kya hai?",
+ "Tumhara sabse funny nickname kya hai?",
+ "Tumhe kaunsi superpower chahiye?",
+ "Tumhari life ka best day kaunsa tha?",
+ "Tum kis celebrity se milna chahoge?",
+ "Tumhara favourite childhood cartoon kya tha?",
+ "Tumhari sabse badi achievement kya hai?",
+ "Tumhe kaunsi language seekhni hai?",
+ "Tumhara favourite festival kaunsa hai?",
+ "Tumhare phone mein sabse zyada use hone wala app?",
+ "Tumhe beach pasand hai ya mountains?",
+ "Apne friend ki ek achhi quality batao."
+];
+
+const dares=[
+ "30 seconds tak funny dance karo.",
+ "Apni favourite movie ka dialogue bolo.",
+ "30 seconds tak bina hase baat karo.",
+ "Ek funny animal ki awaaz nikalo.",
+ "Apna favourite song gungunao.",
+ "Ek funny face banao.",
+ "Apne friend ki achhi tareef karo.",
+ "10 seconds mein 5 fruits ke naam batao.",
+ "Ek tongue twister bolo.",
+ "Robot ki tarah baat karo.",
+ "Apni favourite film ki acting karo.",
+ "Ek chhoti si funny story sunao.",
+ "Bina ruke 10 tak reverse counting karo.",
+ "Ek imaginary award speech do.",
+ "Ek funny slogan banao.",
+ "Apna favourite joke sunao.",
+ "Ek gaana sirf humming mein sunao.",
+ "Apne friend ko ek positive message do.",
+ "5 seconds tak cartoon character ki acting karo.",
+ "Apni favourite hobby ke baare mein batao."
+];
+
+function randomQuestion(type){
+ const list=type==="Truth"?truths:dares;
  return list[Math.floor(Math.random()*list.length)];
 }
 
-window.choose = async function(type) {
- if(!roomData || roomData.currentPlayer!==uid || roomData.card || busy) return;
- busy=true;
- try {
-  const card={type,text:getRandomCard(type),by:uid};
-  await update(ref(db,"rooms/"+room),{card});
- } catch(e) { alert(e.message); }
- finally { busy=false; }
-};
+// ==========================================
+// AUTHENTICATION
+// ==========================================
 
-window.completeChallenge = async function() {
- if(!roomData?.card || roomData.currentPlayer!==uid || busy) return;
+$("createBtn").disabled=true;
+$("joinBtn").disabled=true;
+
+onAuthStateChanged(auth,async user=>{
+
+ if(user){
+  currentUser=user;
+  $("connection").textContent="🟢 Connected to Firebase";
+  $("createBtn").disabled=false;
+  $("joinBtn").disabled=false;
+ }else{
+  try{
+   await signInAnonymously(auth);
+  }catch(e){
+   $("connection").textContent="Firebase Error: "+e.message;
+  }
+ }
+
+});
+
+// ==========================================
+// CREATE ROOM
+// ==========================================
+
+async function createRoom(){
+
+ if(busy)return;
+
+ const name=cleanName();
+ const maxPlayers=Number($("maxPlayers").value);
+
+ if(!name)return message("Please enter your name.");
+ if(!currentUser)return message("Firebase not connected.");
+
  busy=true;
- try {
-  const players=roomData.players;
-  const ids=Object.keys(players);
-  const next=ids.find(id=>id!==uid);
-  const playerRef=ref(db,"rooms/"+room+"/players/"+uid+"/score");
-  await runTransaction(playerRef,score=>(score||0)+(roomData.card.type==="truth"?1:2));
-  await update(ref(db,"rooms/"+room),{
-   card:null,
-   currentPlayer:next
+ $("createBtn").disabled=true;
+ message("Creating room...");
+
+ try{
+
+  let code="";
+  let created=false;
+
+  for(let i=0;i<10;i++){
+
+   code=randomCode();
+
+   const roomRef=ref(db,"rooms/"+code);
+
+   const result=await runTransaction(roomRef,old=>{
+
+    if(old!==null)return;
+
+    return {
+     status:"waiting",
+     host:currentUser.uid,
+     turn:currentUser.uid,
+     maxPlayers:maxPlayers,
+     players:{
+      [currentUser.uid]:{
+       name:name,
+       order:0,
+       joinedAt:Date.now()
+      }
+     },
+     round:null,
+     createdAt:Date.now()
+    };
+
+   });
+
+   if(result.committed){
+    created=true;
+    break;
+   }
+
+  }
+
+  if(!created)throw new Error("Could not create room. Try again.");
+
+  currentRoom=code;
+  listenRoom();
+  message("");
+
+ }catch(e){
+  message("Create error: "+e.message);
+ }finally{
+  busy=false;
+  $("createBtn").disabled=false;
+ }
+
+}
+
+// ==========================================
+// JOIN ROOM
+// ==========================================
+
+async function joinRoom(){
+
+ if(busy)return;
+
+ const name=cleanName();
+ const code=$("roomInput").value.trim();
+
+ if(!name)return message("Please enter your name.");
+ if(!/^\d{6}$/.test(code))return message("Enter a valid 6-digit code.");
+ if(!currentUser)return message("Firebase not connected.");
+
+ busy=true;
+ $("joinBtn").disabled=true;
+ message("Joining room...");
+
+ try{
+
+  const roomRef=ref(db,"rooms/"+code);
+
+  const result=await runTransaction(roomRef,old=>{
+
+   if(!old)return;
+
+   if(old.status!=="waiting")return;
+
+   old.players=old.players||{};
+
+   if(old.players[currentUser.uid])return old;
+
+   const count=Object.keys(old.players).length;
+
+   if(count>=old.maxPlayers)return;
+
+   old.players[currentUser.uid]={
+    name:name,
+    order:count,
+    joinedAt:Date.now()
+   };
+
+   return old;
+
   });
- } catch(e) { alert(e.message); }
- finally { busy=false; }
+
+  if(!result.committed){
+
+   throw new Error("Room not found, full, or game already started.");
+
+  }
+
+  currentRoom=code;
+  listenRoom();
+  message("");
+
+ }catch(e){
+  message("Join error: "+e.message);
+ }finally{
+  busy=false;
+  $("joinBtn").disabled=false;
+ }
+
+}
+
+// ==========================================
+// REAL-TIME LISTENER
+// ==========================================
+
+function listenRoom(){
+
+ if(unsubscribe)unsubscribe();
+
+ const roomRef=ref(db,"rooms/"+currentRoom);
+
+ unsubscribe=onValue(roomRef,snapshot=>{
+
+  if(!snapshot.exists()){
+
+   currentRoom=null;
+   currentRoomData=null;
+   showScreen("home");
+   message("Room has been closed.");
+   return;
+
+  }
+
+  currentRoomData=snapshot.val();
+
+  if(!currentRoomData.players ||
+     !currentRoomData.players[currentUser.uid]){
+
+   currentRoom=null;
+   currentRoomData=null;
+   unsubscribe=null;
+   showScreen("home");
+   message("You are no longer in this room.");
+   return;
+
+  }
+
+  if(currentRoomData.status==="playing"){
+   showScreen("game");
+   renderGame();
+  }else{
+   showScreen("waiting");
+   renderWaiting();
+  }
+
+ },error=>{
+  message("Database error: "+error.message);
+ });
+
+}
+
+// ==========================================
+// WAITING ROOM
+// ==========================================
+
+function renderWaiting(){
+
+ const data=currentRoomData;
+ const count=playerCount(data);
+ const limit=data.maxPlayers;
+
+ $("roomCode").textContent=currentRoom;
+ $("waitingPlayers").innerHTML="";
+
+ playerEntries(data).forEach(([uid,p])=>{
+
+  const div=document.createElement("div");
+  div.className="player";
+
+  div.innerHTML=
+   "<div>👤</div>"+
+   "<div class='player-name'></div>"+
+   "<div class='badge'></div>";
+
+  div.querySelector(".player-name").textContent=p.name;
+
+  div.querySelector(".badge").textContent=
+   uid===data.host?"👑 HOST":"PLAYER "+(p.order+1);
+
+  $("waitingPlayers").appendChild(div);
+
+ });
+
+ $("playerCountText").textContent=count+" / "+limit+" Players Joined";
+
+ $("progressBar").style.width=(count/limit*100)+"%";
+
+ $("waitingText").textContent=count===limit?
+  "🎉 Everyone has joined! Ready to play.":
+  "Waiting for "+(limit-count)+" more player(s)...";
+
+ $("startBtn").classList.toggle(
+  "hidden",
+  !(currentUser.uid===data.host && count===limit)
+ );
+
+}
+
+$("copyBtn").onclick=async()=>{
+
+ try{
+  await navigator.clipboard.writeText(currentRoom);
+  message("Room code copied!");
+ }catch(e){
+  message("Your room code is: "+currentRoom);
+ }
+
 };
 
-window.skipChallenge = async function() {
- if(!roomData?.card || roomData.currentPlayer!==uid || busy) return;
- busy=true;
- try {
-  const ids=Object.keys(roomData.players);
-  await update(ref(db,"rooms/"+room),{
-   card:null,
-   currentPlayer:ids.find(id=>id!==uid)
-  });
- } catch(e) { alert(e.message); }
- finally { busy=false; }
+// ==========================================
+// START GAME
+// ==========================================
+
+$("startBtn").onclick=async()=>{
+
+ try{
+
+  const result=await runTransaction(
+   ref(db,"rooms/"+currentRoom),
+   old=>{
+
+    if(!old || old.status!=="waiting")return;
+    if(old.host!==currentUser.uid)return;
+    if(Object.keys(old.players||{}).length!==old.maxPlayers)return;
+
+    old.status="playing";
+    old.turn=old.host;
+    old.round=null;
+
+    return old;
+
+   }
+  );
+
+  if(!result.committed){
+   message("All players must join before starting.");
+  }
+
+ }catch(e){
+  message("Start error: "+e.message);
+ }
+
 };
 
-window.copyCode = async function() {
- try {
-  await navigator.clipboard.writeText(room);
-  alert("Room code copied: "+room);
- } catch(e) { prompt("Copy room code:",room); }
+// ==========================================
+// GAME SCREEN
+// ==========================================
+
+function renderGame(){
+
+ const data=currentRoomData;
+ const entries=playerEntries(data);
+ const players=data.players;
+
+ $("gameCode").textContent=currentRoom;
+ $("gamePlayers").innerHTML="";
+
+ entries.forEach(([uid,p])=>{
+
+  const div=document.createElement("div");
+
+  div.className="player"+(uid===data.turn?" active":"");
+
+  div.innerHTML=
+   "<div>👤</div>"+
+   "<div class='player-name'></div>"+
+   "<div class='badge'></div>";
+
+  div.querySelector(".player-name").textContent=p.name;
+
+  div.querySelector(".badge").textContent=
+   uid===data.turn?"🎯 YOUR TURN":"WAITING";
+
+  $("gamePlayers").appendChild(div);
+
+ });
+
+ const myTurn=data.turn===currentUser.uid;
+ const activePlayer=players[data.turn];
+
+ $("turnText").textContent=myTurn?
+  "🎯 Your turn! Choose Truth or Dare":
+  "⏳ Waiting for "+(activePlayer?.name||"player");
+
+ $("choiceArea").classList.toggle("hidden",!!data.round);
+ $("questionArea").classList.toggle("hidden",!data.round);
+
+ $("truthBtn").disabled=!myTurn;
+ $("dareBtn").disabled=!myTurn;
+
+ if(data.round){
+
+  $("questionType").textContent=
+   data.round.type==="Truth"?"💙 TRUTH":"❤️ DARE";
+
+  $("questionText").textContent=data.round.question;
+
+  $("doneBtn").disabled=!myTurn;
+  $("skipBtn").disabled=!myTurn;
+
+  $("doneBtn").textContent=myTurn?
+   "✓ Done - Next Turn":"Waiting for your turn...";
+
+ }
+
+}
+
+// ==========================================
+// SELECT TRUTH OR DARE
+// ==========================================
+
+async function selectChallenge(type){
+
+ const data=currentRoomData;
+
+ if(!data || data.turn!==currentUser.uid || data.round)return;
+
+ try{
+
+  const result=await runTransaction(
+   ref(db,"rooms/"+currentRoom),
+   old=>{
+
+    if(!old || old.status!=="playing")return;
+    if(old.turn!==currentUser.uid || old.round)return;
+
+    old.round={
+     type:type,
+     question:randomQuestion(type),
+     createdAt:Date.now()
+    };
+
+    return old;
+
+   }
+  );
+
+  if(!result.committed){
+   message("Please wait for your turn.");
+  }
+
+ }catch(e){
+  message("Error: "+e.message);
+ }
+
+}
+
+$("truthBtn").onclick=()=>selectChallenge("Truth");
+$("dareBtn").onclick=()=>selectChallenge("Dare");
+
+// ==========================================
+// SKIP QUESTION
+// ==========================================
+
+$("skipBtn").onclick=async()=>{
+
+ const data=currentRoomData;
+
+ if(!data?.round || data.turn!==currentUser.uid)return;
+
+ const oldRound=data.round;
+
+ try{
+
+  const result=await runTransaction(
+   ref(db,"rooms/"+currentRoom),
+   old=>{
+
+    if(!old || old.turn!==currentUser.uid)return;
+    if(!old.round || old.round.createdAt!==oldRound.createdAt)return;
+
+    old.round={
+     type:oldRound.type,
+     question:randomQuestion(oldRound.type),
+     createdAt:Date.now()
+    };
+
+    return old;
+
+   }
+  );
+
+  if(!result.committed){
+   message("Question has already changed.");
+  }
+
+ }catch(e){
+  message("Skip error: "+e.message);
+ }
+
 };
 
-window.leaveGame = function() {
- if(unsubscribe) unsubscribe();
- unsubscribe=null;
- room=null;
- roomData=null;
- $("game").classList.add("hidden");
- $("setup").classList.remove("hidden");
- $("joinCode").value="";
- $("status").textContent="You left the room.";
+// ==========================================
+// NEXT TURN - 2 TO 8 PLAYERS
+// ==========================================
+
+$("doneBtn").onclick=async()=>{
+
+ const data=currentRoomData;
+
+ if(!data?.round || data.turn!==currentUser.uid)return;
+
+ try{
+
+  const result=await runTransaction(
+   ref(db,"rooms/"+currentRoom),
+
+   old=>{
+
+    if(!old || old.status!=="playing")return;
+    if(old.turn!==currentUser.uid || !old.round)return;
+
+    const entries=Object.entries(old.players||{})
+     .sort((a,b)=>a[1].order-b[1].order);
+
+    if(entries.length<2)return;
+
+    const ids=entries.map(entry=>entry[0]);
+
+    const currentIndex=ids.indexOf(currentUser.uid);
+
+    if(currentIndex<0)return;
+
+    const nextIndex=(currentIndex+1)%ids.length;
+
+    old.turn=ids[nextIndex];
+    old.round=null;
+
+    return old;
+
+   }
+  );
+
+  if(!result.committed){
+   message("Could not change turn.");
+  }
+
+ }catch(e){
+  message("Next turn error: "+e.message);
+ }
+
 };
+
+// ==========================================
+// LEAVE ROOM
+// ==========================================
+
+$("leaveBtn").onclick=async()=>{
+
+ if(!currentRoom || !currentRoomData)return;
+
+ if(!confirm("Are you sure you want to leave?"))return;
+
+ const code=currentRoom;
+ const isHost=currentRoomData.host===currentUser.uid;
+
+ try{
+
+  if(unsubscribe)unsubscribe();
+  unsubscribe=null;
+
+  const roomRef=ref(db,"rooms/"+code);
+
+  if(isHost){
+
+   await remove(roomRef);
+
+  }else{
+
+   await update(roomRef,{
+    ["players/"+currentUser.uid]:null,
+    status:"waiting",
+    turn:currentRoomData.host,
+    round:null
+   });
+
+  }
+
+  currentRoom=null;
+  currentRoomData=null;
+
+  showScreen("home");
+  message(isHost?"Room closed.":"You left the room.");
+
+ }catch(e){
+  message("Leave error: "+e.message);
+ }
+
+};
+
+// ==========================================
+// BUTTON EVENTS
+// ==========================================
+
+$("createBtn").onclick=createRoom;
+$("joinBtn").onclick=joinRoom;
+
+$("roomInput").addEventListener("input",()=>{
+ $("roomInput").value=$("roomInput").value
+  .replace(/\D/g,"").slice(0,6);
+});
+
 </script>
 </body>
-</html>
+  </html>
+  
