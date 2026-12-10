@@ -1,0 +1,649 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image Converter Pro</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+--bg:#f4f5fb;
+--card:#fff;
+--text:#202236;
+--muted:#85869a;
+--border:#e5e6ef;
+--primary:#6754e8;
+}
+
+body.dark{
+--bg:#11121b;
+--card:#20212e;
+--text:#f5f5fa;
+--muted:#a2a3b5;
+--border:#363746;
+}
+
+body{
+font-family:Arial,sans-serif;
+background:var(--bg);
+color:var(--text);
+min-height:100vh;
+transition:.2s;
+}
+
+header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:18px 6%;
+background:var(--card);
+border-bottom:1px solid var(--border);
+}
+
+.logo{font-size:23px;font-weight:800}
+.logo span{color:var(--primary)}
+
+button,select,input{font:inherit}
+
+.theme{
+background:var(--bg);
+border:1px solid var(--border);
+color:var(--text);
+padding:10px 14px;
+border-radius:10px;
+cursor:pointer;
+}
+
+.container{
+max-width:1000px;
+margin:45px auto;
+padding:0 18px;
+}
+
+.hero{text-align:center;margin-bottom:30px}
+.hero h1{font-size:clamp(28px,5vw,40px);margin-bottom:10px}
+.hero p{color:var(--muted);line-height:1.6}
+
+.card{
+background:var(--card);
+border:1px solid var(--border);
+padding:25px;
+border-radius:18px;
+margin-bottom:22px;
+}
+
+.upload{
+border:2px dashed #aaa4e9;
+background:rgba(103,84,232,.035);
+border-radius:15px;
+padding:45px 15px;
+text-align:center;
+cursor:pointer;
+}
+
+.upload .icon{font-size:45px;margin-bottom:15px}
+.upload h3{margin-bottom:8px}
+.upload p{color:var(--muted);font-size:13px}
+.upload button{
+background:var(--primary);
+color:white;
+border:0;
+padding:11px 20px;
+border-radius:9px;
+margin-top:17px;
+cursor:pointer;
+}
+
+.settings{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:20px;
+}
+
+.field label{
+display:block;
+font-size:13px;
+font-weight:bold;
+margin-bottom:9px;
+}
+
+.field select,.field input[type=number]{
+width:100%;
+padding:12px;
+border:1px solid var(--border);
+border-radius:9px;
+background:var(--bg);
+color:var(--text);
+outline:none;
+}
+
+.quality{
+display:flex;
+align-items:center;
+gap:12px;
+}
+
+.quality input{flex:1}
+
+.check{
+display:flex;
+gap:9px;
+align-items:center;
+font-size:13px;
+margin-top:20px;
+}
+
+.actions{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin-top:23px;
+}
+
+.btn{
+padding:13px 20px;
+border-radius:10px;
+border:0;
+cursor:pointer;
+font-weight:bold;
+}
+
+.primary{background:var(--primary);color:white}
+.secondary{
+background:var(--bg);
+color:var(--text);
+border:1px solid var(--border);
+}
+
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.file-list{display:grid;gap:13px}
+
+.file{
+display:flex;
+align-items:center;
+gap:13px;
+padding:13px;
+border:1px solid var(--border);
+border-radius:12px;
+min-width:0;
+}
+
+.file img{
+width:75px;
+height:70px;
+object-fit:cover;
+border-radius:8px;
+background:var(--bg);
+}
+
+.file-info{flex:1;min-width:0}
+.file-info h4{
+font-size:14px;
+overflow-wrap:anywhere;
+margin-bottom:6px;
+}
+
+.file-info p{font-size:12px;color:var(--muted);line-height:1.5}
+
+.file-actions{
+display:flex;
+gap:6px;
+flex-wrap:wrap;
+}
+
+.small{
+padding:8px 10px;
+border-radius:7px;
+border:0;
+cursor:pointer;
+background:var(--primary);
+color:white;
+font-size:12px;
+}
+
+.delete{background:#e74c3c}
+
+.status{
+font-size:12px;
+color:#16a36a;
+margin-top:5px;
+}
+
+footer{
+text-align:center;
+color:var(--muted);
+padding:30px;
+font-size:12px;
+}
+
+@media(max-width:600px){
+.container{margin:28px auto}
+.card{padding:17px}
+.settings{grid-template-columns:1fr}
+.file{flex-wrap:wrap}
+.file-info{min-width:calc(100% - 100px)}
+.file-actions{width:100%}
+.upload{padding:35px 12px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">Image<span>Converter.</span></div>
+<button class="theme" onclick="toggleTheme()">🌙 Theme</button>
+</header>
+
+<div class="container">
+
+<div class="hero">
+<h1>Image Converter Pro</h1>
+<p>Convert, resize and optimize your images in seconds.</p>
+</div>
+
+<div class="card">
+
+<div class="upload" id="dropZone">
+<div class="icon">🖼️</div>
+<h3>Drop your images here</h3>
+<p>JPG, PNG, WEBP, BMP and other supported image formats</p>
+
+<button onclick="document.getElementById('fileInput').click()">
+Choose Images
+</button>
+
+<input type="file" id="fileInput"
+accept="image/*" multiple hidden>
+</div>
+
+</div>
+
+<div class="card">
+
+<h3 style="margin-bottom:20px">⚙️ Conversion Settings</h3>
+
+<div class="settings">
+
+<div class="field">
+<label>Output Format</label>
+<select id="format">
+<option value="image/jpeg">JPG / JPEG</option>
+<option value="image/png">PNG</option>
+<option value="image/webp">WEBP</option>
+</select>
+</div>
+
+<div class="field">
+<label>Image Quality: <span id="qualityText">90%</span></label>
+<div class="quality">
+<input type="range" id="quality"
+min="10" max="100" value="90"
+oninput="qualityText.textContent=this.value+'%'">
+</div>
+</div>
+
+<div class="field">
+<label>Width (px)</label>
+<input type="number" id="width" min="1" placeholder="Original width">
+</div>
+
+<div class="field">
+<label>Height (px)</label>
+<input type="number" id="height" min="1" placeholder="Original height">
+</div>
+
+</div>
+
+<label class="check">
+<input type="checkbox" id="ratio" checked>
+Maintain aspect ratio
+</label>
+
+<div class="actions">
+<button class="btn primary" onclick="convertAll()">
+⚡ Convert All Images
+</button>
+
+<button class="btn secondary" onclick="downloadAll()">
+⬇ Download All
+</button>
+
+<button class="btn secondary" onclick="clearAll()">
+Clear All
+</button>
+</div>
+
+</div>
+
+<div class="card">
+<h3 style="margin-bottom:18px">
+📁 Your Images (<span id="total">0</span>)
+</h3>
+
+<div class="file-list" id="fileList">
+<p style="color:var(--muted);font-size:14px">
+No images selected yet.
+</p>
+</div>
+</div>
+
+</div>
+
+<footer>
+Image Converter Pro • Private browser-based image processing
+</footer>
+
+<script>
+
+let files=[];
+let converted=[];
+let busy=false;
+
+const input=document.getElementById("fileInput");
+const drop=document.getElementById("dropZone");
+
+function toggleTheme(){
+document.body.classList.toggle("dark");
+}
+
+function formatSize(bytes){
+if(bytes<1024)return bytes+" B";
+if(bytes<1024*1024)return (bytes/1024).toFixed(1)+" KB";
+return (bytes/1024/1024).toFixed(2)+" MB";
+}
+
+function addFiles(selected){
+
+const images=Array.from(selected).filter(file=>
+file.type.startsWith("image/") &&
+["image/jpeg","image/png","image/webp","image/bmp","image/gif"].includes(file.type)
+);
+
+if(!images.length){
+alert("Please select supported image files.");
+return;
+}
+
+images.forEach(file=>{
+files.push({
+id:crypto.randomUUID(),
+file,
+result:null,
+url:URL.createObjectURL(file),
+outputUrl:null
+});
+});
+
+render();
+}
+
+input.addEventListener("change",e=>{
+addFiles(e.target.files);
+input.value="";
+});
+
+drop.addEventListener("dragover",e=>{
+e.preventDefault();
+drop.style.borderColor="#6754e8";
+});
+
+drop.addEventListener("dragleave",()=>{
+drop.style.borderColor="#aaa4e9";
+});
+
+drop.addEventListener("drop",e=>{
+e.preventDefault();
+drop.style.borderColor="#aaa4e9";
+addFiles(e.dataTransfer.files);
+});
+
+function render(){
+
+document.getElementById("total").textContent=files.length;
+
+const list=document.getElementById("fileList");
+
+if(!files.length){
+list.innerHTML='<p style="color:var(--muted)">No images selected yet.</p>';
+return;
+}
+
+list.innerHTML="";
+
+files.forEach(item=>{
+
+const div=document.createElement("div");
+div.className="file";
+
+const img=document.createElement("img");
+img.src=item.url;
+
+const info=document.createElement("div");
+info.className="file-info";
+
+const name=document.createElement("h4");
+name.textContent=item.file.name;
+
+const details=document.createElement("p");
+details.textContent="Original: "+formatSize(item.file.size);
+
+if(item.result){
+details.textContent+=" | Converted: "+formatSize(item.result.size);
+}
+
+const status=document.createElement("div");
+status.className="status";
+status.textContent=item.result?"✓ Converted":"Waiting for conversion";
+
+info.append(name,details,status);
+
+const actions=document.createElement("div");
+actions.className="file-actions";
+
+if(item.result){
+const download=document.createElement("button");
+download.className="small";
+download.textContent="Download";
+download.onclick=()=>downloadFile(item);
+actions.appendChild(download);
+}
+
+const remove=document.createElement("button");
+remove.className="small delete";
+remove.textContent="Remove";
+remove.onclick=()=>removeFile(item.id);
+actions.appendChild(remove);
+
+div.append(img,info,actions);
+list.appendChild(div);
+
+});
+
+}
+
+function removeFile(id){
+
+const item=files.find(x=>x.id===id);
+
+if(item){
+URL.revokeObjectURL(item.url);
+if(item.outputUrl)URL.revokeObjectURL(item.outputUrl);
+}
+
+files=files.filter(x=>x.id!==id);
+render();
+
+}
+
+function convertImage(item){
+
+return new Promise((resolve,reject)=>{
+
+const img=new Image();
+
+img.onload=()=>{
+
+let w=Number(document.getElementById("width").value)||img.naturalWidth;
+let h=Number(document.getElementById("height").value)||img.naturalHeight;
+
+w=Math.max(1,Math.min(12000,w));
+h=Math.max(1,Math.min(12000,h));
+
+if(document.getElementById("ratio").checked){
+
+const ratio=img.naturalWidth/img.naturalHeight;
+
+if(document.getElementById("width").value &&
+   !document.getElementById("height").value){
+h=Math.round(w/ratio);
+}
+else if(document.getElementById("height").value &&
+        !document.getElementById("width").value){
+w=Math.round(h*ratio);
+}
+else{
+h=Math.round(w/ratio);
+}
+
+}
+
+const canvas=document.createElement("canvas");
+canvas.width=w;
+canvas.height=h;
+
+const ctx=canvas.getContext("2d");
+
+const format=document.getElementById("format").value;
+
+// JPEG does not support transparency.
+if(format==="image/jpeg"){
+ctx.fillStyle="#ffffff";
+ctx.fillRect(0,0,w,h);
+}
+
+ctx.drawImage(img,0,0,w,h);
+
+const quality=Number(document.getElementById("quality").value)/100;
+
+canvas.toBlob(blob=>{
+
+if(!blob){
+reject(new Error("Conversion failed"));
+return;
+}
+
+if(blob.type!==format){
+reject(new Error("This image format is not supported."));
+return;
+}
+
+resolve(blob);
+
+},format,quality);
+
+};
+
+img.onerror=()=>reject(new Error("Cannot read image"));
+
+img.src=item.url;
+
+});
+
+}
+
+async function convertAll(){
+
+if(busy)return;
+
+if(!files.length){
+alert("Please upload images first.");
+return;
+}
+
+busy=true;
+
+for(const item of files){
+
+try{
+
+if(item.outputUrl)URL.revokeObjectURL(item.outputUrl);
+
+item.result=await convertImage(item);
+item.outputUrl=URL.createObjectURL(item.result);
+
+}catch(error){
+
+item.result=null;
+console.error(error);
+alert("Could not convert "+item.file.name+": "+error.message);
+
+}
+
+render();
+
+}
+
+busy=false;
+alert("Conversion process completed!");
+
+}
+
+function downloadFile(item){
+
+if(!item.result)return;
+
+const format=document.getElementById("format").value;
+const ext=format.split("/")[1].replace("jpeg","jpg");
+
+const base=item.file.name.replace(/\.[^/.]+$/,"");
+
+const link=document.createElement("a");
+link.href=item.outputUrl;
+link.download=base+"-converted."+ext;
+link.click();
+
+}
+
+function downloadAll(){
+
+const ready=files.filter(item=>item.result);
+
+if(!ready.length){
+alert("Please convert images first.");
+return;
+}
+
+ready.forEach((item,index)=>{
+setTimeout(()=>downloadFile(item),index*400);
+});
+
+}
+
+function clearAll(){
+
+if(busy){
+alert("Please wait for conversion to finish.");
+return;
+}
+
+files.forEach(item=>{
+URL.revokeObjectURL(item.url);
+if(item.outputUrl)URL.revokeObjectURL(item.outputUrl);
+});
+
+files=[];
+render();
+
+}
+
+render();
+
+</script>
+
+</body>
+</html>
