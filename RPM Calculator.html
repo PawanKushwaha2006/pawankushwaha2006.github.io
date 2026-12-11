@@ -31,7 +31,8 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
 .indicator .ind-text{font-size:13px;font-weight:bold;min-width:38px;text-align:right}
 
 /* CENTER BUTTON */
-.center-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:42px;height:42px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:20;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.5)}
+.center-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:42px;height:42px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:20;pointer-events:auto;cursor:pointer;transition:opacity .3s,transform .3s;box-shadow:0 3px 12px rgba(0,0,0,.5)}
+.center-btn::after{content:"";position:absolute;inset:-14px;border-radius:50%}
 .center-btn b{font-size:14px;color:#000;line-height:1;display:flex;align-items:center;justify-content:center}
 .center-btn b.play-icon{padding-left:2px}
 
@@ -55,6 +56,10 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
 .right-controls{display:flex;align-items:center;gap:22px;font-size:19px;pointer-events:auto}
 .right-controls span{cursor:pointer;padding:4px}
 .hide{opacity:0;pointer-events:none}
+.controls.hide{transform:translateY(16px)}
+.controls.hide .progress,.controls.hide .right-controls{pointer-events:none}
+.title-bar.hide{transform:translateY(-16px)}
+.center-btn.hide{transform:translate(-50%,-50%) scale(.6)}
 
 /* 3 DOT MENU */
 .menu{position:absolute;right:12px;bottom:74px;width:210px;background:rgba(20,20,20,.96);border-radius:14px;padding:6px;z-index:40;display:none;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.6);max-height:calc(100% - 90px);overflow-y:auto}
@@ -123,7 +128,7 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
 
 <label class="choose" for="fileInput">📁 Apni Video Upload Karo</label>
 <input type="file" id="fileInput" accept="video/*" hidden>
-<div class="hint">Progress Dot Pakad Ke Slide Karo<br>Double Tap Left/Right = 10s Aage/Peeche<br>Dabake Rakho + Slide = 2x se 12x Speed<br>Left Side Upar/Niche = Brightness<br>Right Side Upar/Niche = Volume</div>
+<div class="hint">Single Tap = Controls Aao/Jao<br>Center Button = Play/Pause<br>Progress Dot Pakad Ke Slide Karo<br>Double Tap Left/Right = 10s Aage/Peeche<br>Dabake Rakho + Slide = 2x se 12x Speed<br>Left Side Upar/Niche = Brightness<br>Right Side Upar/Niche = Volume</div>
 
 <script>
 const video=document.getElementById('video'), player=document.getElementById('player'),
@@ -167,6 +172,11 @@ function hideControls(){
   if(menuOpen()) return;
   if(!video.paused){controls.classList.add('hide'); centerBtn.classList.add('hide'); titleBar.classList.add('hide');}
 }
+function toggleControls(){
+  if(controls.classList.contains('hide')){ showControls(); return; }
+  menu.classList.remove('show'); speedList.classList.remove('open');
+  controls.classList.add('hide'); centerBtn.classList.add('hide'); titleBar.classList.add('hide');
+}
 function showControls(){ controls.classList.remove('hide'); centerBtn.classList.remove('hide'); titleBar.classList.remove('hide'); }
 
 let isScrubbing=false, wasPaused=false;
@@ -202,6 +212,7 @@ video.ontimeupdate=()=>{
 };
 video.onplay=video.onpause=updateCenterBtn;
 
+centerBtn.addEventListener('click',e=>{ e.stopPropagation(); togglePlay(); });
 document.getElementById('volBtn').onclick=e=>{e.stopPropagation(); video.muted=!video.muted; e.target.textContent=video.muted?"🔇":"🔊";};
 
 // 3 DOT MENU
@@ -300,7 +311,7 @@ function showSeek(dir){
   video.currentTime += dir==='left' ? -10 : 10;
 }
 
-function isOnButton(e){ return e.target.closest('.back') || e.target.closest('#progress') || e.target.closest('.right-controls') || e.target.closest('.menu'); }
+function isOnButton(e){ return e.target.closest('.back') || e.target.closest('#centerBtn') || e.target.closest('#progress') || e.target.closest('.right-controls') || e.target.closest('.menu'); }
 
 player.addEventListener('pointerdown', e=>{
   if(isOnButton(e) || isScrubbing) return;
@@ -376,7 +387,7 @@ function endPress(e){
   }
   lastTap=now; lastTapX=x;
   if(singleTapTimer) clearTimeout(singleTapTimer);
-  singleTapTimer=setTimeout(()=>{ togglePlay(); singleTapTimer=null; lastTap=0; },DOUBLE_TAP_MS+30);
+  singleTapTimer=setTimeout(()=>{ toggleControls(); singleTapTimer=null; lastTap=0; },DOUBLE_TAP_MS+30);
 }
 player.addEventListener('pointerup', endPress);
 player.addEventListener('pointercancel', ()=>{
@@ -385,8 +396,7 @@ player.addEventListener('pointercancel', ()=>{
   if(gesture==='vert') hideIndicator();
   gesture=null;
 });
-player.addEventListener('mousemove', ()=>{ if(!isLongPress && gesture!=='vert') showControls(); });
+
 </script>
 </body>
-                                                                      </html>
-  
+</html>
