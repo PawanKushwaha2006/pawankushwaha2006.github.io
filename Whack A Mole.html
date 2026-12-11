@@ -1,0 +1,457 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Whack a Mole</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  font-family:Arial,sans-serif;
+  background:linear-gradient(135deg,#101b35,#192b50);
+  color:white;
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:15px;
+}
+
+.game{
+  width:100%;
+  max-width:480px;
+  text-align:center;
+}
+
+h1{
+  font-size:34px;
+  color:#ffd43b;
+  margin-bottom:8px;
+}
+
+.subtitle{
+  color:#b9c9e8;
+  margin-bottom:20px;
+}
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin-bottom:18px;
+}
+
+.stat{
+  background:#253b62;
+  padding:14px 5px;
+  border-radius:14px;
+  border:1px solid #405a82;
+}
+
+.stat small{
+  color:#b8c8e5;
+  display:block;
+  font-size:12px;
+}
+
+.stat strong{
+  font-size:25px;
+  color:#ffd43b;
+}
+
+.levels{
+  display:flex;
+  gap:8px;
+  margin-bottom:18px;
+}
+
+.levels button{
+  flex:1;
+  padding:10px 4px;
+  border:none;
+  border-radius:9px;
+  background:#30496f;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.levels button.active{
+  background:#ffb703;
+  color:#17233d;
+}
+
+.board{
+  background:#315d3c;
+  padding:15px;
+  border-radius:22px;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  border:5px solid #72462c;
+  box-shadow:0 10px 25px #0006;
+}
+
+.hole{
+  aspect-ratio:1;
+  background:radial-gradient(ellipse,#172b1c 40%,#213b25 70%);
+  border-radius:50%;
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  cursor:pointer;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+
+.mole{
+  font-size:clamp(38px,12vw,65px);
+  animation:pop .13s ease-out;
+  filter:drop-shadow(0 4px 3px #0008);
+}
+
+@keyframes pop{
+  from{transform:translateY(35px) scale(.5)}
+  to{transform:translateY(0) scale(1)}
+}
+
+.controls{
+  display:flex;
+  gap:10px;
+  margin-top:20px;
+}
+
+.controls button{
+  flex:1;
+  padding:15px;
+  border:none;
+  border-radius:12px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+#start{
+  background:#ffd43b;
+  color:#17233d;
+}
+
+#pause{
+  background:#405a82;
+  color:white;
+}
+
+.message{
+  min-height:25px;
+  margin-top:15px;
+  color:#ffd43b;
+  font-weight:bold;
+}
+
+.best{
+  margin-top:12px;
+  color:#b9c9e8;
+}
+
+.overlay{
+  position:fixed;
+  inset:0;
+  background:#07101cdd;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+
+.result{
+  background:#243b60;
+  border:1px solid #536e96;
+  border-radius:22px;
+  padding:30px;
+  width:100%;
+  max-width:330px;
+}
+
+.result h2{
+  color:#ffd43b;
+  font-size:30px;
+  margin-bottom:15px;
+}
+
+.result p{
+  margin:10px;
+  font-size:18px;
+}
+
+.result button{
+  margin-top:15px;
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:10px;
+  background:#ffd43b;
+  font-size:17px;
+  font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+<h1>🐹 Whack a Mole!</h1>
+<p class="subtitle">Catch the moles. Avoid the bombs!</p>
+
+<div class="stats">
+  <div class="stat">
+    <small>SCORE</small>
+    <strong id="score">0</strong>
+  </div>
+  <div class="stat">
+    <small>TIME</small>
+    <strong id="time">60</strong>
+  </div>
+  <div class="stat">
+    <small>BEST</small>
+    <strong id="best">0</strong>
+  </div>
+</div>
+
+<div class="levels">
+  <button class="active" data-speed="850">Easy</button>
+  <button data-speed="600">Medium</button>
+  <button data-speed="400">Hard</button>
+</div>
+
+<div class="board" id="board"></div>
+
+<div class="controls">
+  <button id="start">▶ START GAME</button>
+  <button id="pause">Ⅱ PAUSE</button>
+</div>
+
+<div class="message" id="message">
+  Press START to play!
+</div>
+
+<div class="best">
+  🏆 Beat your highest score!
+</div>
+
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="result">
+    <h2>🎉 Game Over!</h2>
+    <p>Your Score: <strong id="finalScore">0</strong></p>
+    <p>Best Score: <strong id="finalBest">0</strong></p>
+    <button onclick="startGame()">PLAY AGAIN</button>
+  </div>
+</div>
+
+<script>
+const board=document.getElementById("board");
+const scoreEl=document.getElementById("score");
+const timeEl=document.getElementById("time");
+const bestEl=document.getElementById("best");
+const message=document.getElementById("message");
+const overlay=document.getElementById("overlay");
+
+let score=0;
+let time=60;
+let best=Number(localStorage.getItem("moleBest"))||0;
+let speed=850;
+let active=-1;
+let running=false;
+let paused=false;
+let timer=null;
+let moleTimer=null;
+let lastType="mole";
+
+bestEl.textContent=best;
+
+for(let i=0;i<9;i++){
+  const hole=document.createElement("div");
+  hole.className="hole";
+  hole.dataset.index=i;
+  hole.addEventListener("pointerdown",()=>hit(i));
+  board.appendChild(hole);
+}
+
+const holes=[...document.querySelectorAll(".hole")];
+
+document.querySelectorAll(".levels button").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    if(running)return;
+
+    document.querySelectorAll(".levels button")
+      .forEach(b=>b.classList.remove("active"));
+
+    btn.classList.add("active");
+    speed=Number(btn.dataset.speed);
+  });
+});
+
+function sound(freq,duration=0.08){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const oscillator=ctx.createOscillator();
+    const gain=ctx.createGain();
+
+    oscillator.frequency.value=freq;
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+
+    gain.gain.setValueAtTime(.08,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+      .001,ctx.currentTime+duration
+    );
+
+    oscillator.start();
+    oscillator.stop(ctx.currentTime+duration);
+    oscillator.onended=()=>ctx.close();
+  }catch(e){}
+}
+
+function showMole(){
+  if(!running||paused)return;
+
+  holes.forEach(h=>h.innerHTML="");
+
+  let index=Math.floor(Math.random()*9);
+
+  if(index===active)index=(index+1)%9;
+
+  active=index;
+
+  // Occasionally show a bomb
+  lastType=Math.random()<0.13?"bomb":"mole";
+
+  const emoji=lastType==="bomb"?"💣":"🐹";
+
+  holes[index].innerHTML=
+    `<span class="mole">${emoji}</span>`;
+
+  clearTimeout(moleTimer);
+  moleTimer=setTimeout(()=>{
+    if(running&&!paused){
+      holes[index].innerHTML="";
+      active=-1;
+      showMole();
+    }
+  },speed);
+}
+
+function hit(index){
+  if(!running||paused)return;
+  if(index!==active)return;
+
+  if(lastType==="bomb"){
+    score=Math.max(0,score-5);
+    message.textContent="💥 Oops! Bomb! -5 points";
+    sound(130,.2);
+  }else{
+    score+=10;
+    message.textContent="🎯 Great Hit! +10 points";
+    sound(650,.08);
+  }
+
+  scoreEl.textContent=score;
+
+  holes[index].innerHTML="";
+  active=-1;
+
+  clearTimeout(moleTimer);
+  showMole();
+}
+
+function startGame(){
+  clearInterval(timer);
+  clearTimeout(moleTimer);
+
+  overlay.style.display="none";
+
+  score=0;
+  time=60;
+  active=-1;
+  running=true;
+  paused=false;
+
+  scoreEl.textContent=score;
+  timeEl.textContent=time;
+  message.textContent="🔥 Game Started!";
+
+  document.getElementById("pause").textContent="Ⅱ PAUSE";
+
+  holes.forEach(h=>h.innerHTML="");
+
+  showMole();
+
+  timer=setInterval(()=>{
+    if(!running||paused)return;
+
+    time--;
+    timeEl.textContent=time;
+
+    if(time<=0)endGame();
+  },1000);
+}
+
+function pauseGame(){
+  if(!running)return;
+
+  paused=!paused;
+
+  document.getElementById("pause").textContent=
+    paused?"▶ RESUME":"Ⅱ PAUSE";
+
+  message.textContent=paused?"Game Paused":"Keep Playing!";
+
+  if(paused){
+    clearTimeout(moleTimer);
+    holes.forEach(h=>h.innerHTML="");
+    active=-1;
+  }else{
+    showMole();
+  }
+}
+
+function endGame(){
+  running=false;
+  paused=false;
+
+  clearInterval(timer);
+  clearTimeout(moleTimer);
+
+  holes.forEach(h=>h.innerHTML="");
+
+  if(score>best){
+    best=score;
+    localStorage.setItem("moleBest",best);
+  }
+
+  bestEl.textContent=best;
+  document.getElementById("finalScore").textContent=score;
+  document.getElementById("finalBest").textContent=best;
+
+  message.textContent="Game Finished!";
+  overlay.style.display="flex";
+}
+
+document.getElementById("start").onclick=startGame;
+document.getElementById("pause").onclick=pauseGame;
+
+</script>
+
+</body>
+</html>
