@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>My Player</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#000;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Arial,sans-serif;overflow:hidden}
+.player{position:relative;width:100%;max-width:1000px;aspect-ratio:16/9;background:#000;overflow:hidden;touch-action:none;user-select:none}
+video{width:100%;height:100%;object-fit:contain;background:#000}
+
+/* UPAR VIDEO KA NAAM */
+.title-bar{position:absolute;top:0;left:0;right:0;padding:12px 16px 26px;background:linear-gradient(to bottom, rgba(0,0,0,.85), rgba(0,0,0,.4) 60%, transparent);z-index:18;transition:.3s;pointer-events:none;display:none}
+.title-bar.has-name{display:flex;align-items:center;gap:10px}
+.title-bar .back{color:#fff;font-size:24px;font-weight:bold;line-height:1;padding:4px 10px 4px 0;cursor:pointer;pointer-events:auto;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.title-bar #titleText{display:block;flex:1;min-width:0;color:#fff;font-size:15px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+
+/* SPEED BAR (title ke neeche) */
+.speed-bar{position:absolute;top:46px;left:50%;transform:translateX(-50%);display:none;gap:6px;background:rgba(0,0,0,.7);padding:6px 10px;border-radius:20px;z-index:30}
+.speed-bar.show{display:flex}
+.speed-bar span{color:#aaa;font-size:12px;font-weight:bold;padding:3px 7px;border-radius:12px}
+.speed-bar span.active{background:#fff;color:#000}
+
+/* CENTER BUTTON */
+.center-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:42px;height:42px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:20;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.5)}
+.center-btn b{font-size:14px;color:#000;line-height:1;display:flex;align-items:center;justify-content:center}
+.center-btn b.play-icon{padding-left:2px}
+
+/* DOUBLE TAP ANIMATION */
+.seek-anim{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:25;opacity:0;pointer-events:none}
+.seek-anim.left{left:12%}.seek-anim.right{right:12%}
+.seek-anim span{font-size:28px;color:#fff;line-height:1;text-shadow:0 2px 10px rgba(0,0,0,.8);letter-spacing:-2px}
+.seek-anim small{color:#fff;font-size:11px;margin-top:4px;font-weight:bold;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.seek-anim.play{animation:pop .55s ease}
+@keyframes pop{0%{opacity:0;transform:translateY(-50%) scale(.6)}30%{opacity:1;transform:translateY(-50%) scale(1)}100%{opacity:0;transform:translateY(-50%) scale(1.05)}}
+
+/* Controls */
+.controls{position:absolute;left:0;right:0;bottom:0;height:78px;padding:0 14px 8px;background:linear-gradient(to top, rgba(0,0,0,.92), rgba(0,0,0,.5) 55%, transparent);z-index:20;display:flex;flex-direction:column;justify-content:flex-end;transition:.3s;pointer-events:none}
+.progress{width:100%;height:24px;display:flex;align-items:center;position:relative;cursor:pointer;pointer-events:auto;touch-action:none}
+.progress-track{width:100%;height:4px;background:rgba(255,255,255,.35);position:relative;border-radius:2px}
+.fill{position:absolute;left:0;top:0;height:100%;width:0%;background:#fff}
+.dot{position:absolute;left:0%;top:50%;transform:translate(-50%,-50%);width:20px;height:20px;background:#fff;border-radius:50%;box-shadow:0 0 8px rgba(0,0,0,.6)}
+.dot::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:36px;height:36px}
+.bottom-row{display:flex;align-items:center;justify-content:space-between;margin-top:2px;color:#fff;pointer-events:none}
+.time{font-size:14px}
+.right-controls{display:flex;align-items:center;gap:22px;font-size:19px;pointer-events:auto}
+.right-controls span{cursor:pointer;padding:4px}
+.hide{opacity:0;pointer-events:none}
+
+/* 3 DOT MENU */
+.menu{position:absolute;right:12px;bottom:74px;width:210px;background:rgba(20,20,20,.96);border-radius:14px;padding:6px;z-index:40;display:none;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.6);max-height:calc(100% - 90px);overflow-y:auto}
+.menu.show{display:block}
+.menu .item{display:flex;align-items:center;justify-content:space-between;padding:11px 12px;font-size:14px;border-radius:10px;cursor:pointer}
+.menu .item:active{background:rgba(255,255,255,.12)}
+.menu .item small{color:#aaa;font-size:12px}
+.menu .speed-list{display:none;padding:4px 6px 8px;flex-wrap:wrap;gap:6px}
+.menu .speed-list.open{display:flex}
+.menu .speed-list span{font-size:12px;font-weight:bold;color:#ccc;background:rgba(255,255,255,.1);padding:6px 10px;border-radius:14px;cursor:pointer}
+.menu .speed-list span.active{background:#fff;color:#000}
+
+.choose{margin-top:16px;background:#fff;color:#000;padding:13px 24px;border-radius:30px;font-weight:bold;cursor:pointer;font-size:15px}
+.hint{color:#888;font-size:12px;margin-top:10px;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div class="player" id="player">
+  <video id="video" playsinline preload="metadata"></video>
+
+  <div class="title-bar" id="titleBar"><span class="back" id="backBtn">&lt;</span><span id="titleText"></span></div>
+
+  <div class="speed-bar" id="speedBar">
+    <span data-v="2">2x</span>
+    <span data-v="4">4x</span>
+    <span data-v="6">6x</span>
+    <span data-v="8">8x</span>
+    <span data-v="10">10x</span>
+    <span data-v="12">12x</span>
+  </div>
+
+  <div class="center-btn" id="centerBtn"><b>▶</b></div>
+
+  <div class="seek-anim left" id="animLeft"><span>◀◀</span><small>10 sec</small></div>
+  <div class="seek-anim right" id="animRight"><span>▶▶</span><small>10 sec</small></div>
+
+  <div class="menu" id="menu">
+    <div class="item" id="speedItem"><span>Playback Speed</span><small id="speedLabel">1x</small></div>
+    <div class="speed-list" id="speedList">
+      <span data-r="0.5">0.5x</span>
+      <span data-r="0.75">0.75x</span>
+      <span data-r="1" class="active">1x</span>
+      <span data-r="1.25">1.25x</span>
+      <span data-r="1.5">1.5x</span>
+      <span data-r="2">2x</span>
+    </div>
+    <div class="item" id="loopItem"><span>Loop</span><small id="loopLabel">Off</small></div>
+    <div class="item" id="newItem"><span>Nayi Video Chuno</span><small>📁</small></div>
+  </div>
+
+  <div class="controls" id="controls">
+    <div class="progress" id="progress"><div class="progress-track"><div class="fill" id="fill"></div><div class="dot" id="dot"></div></div></div>
+    <div class="bottom-row">
+      <div class="time" id="time">0:00 / 0:00</div>
+      <div class="right-controls">
+        <span id="volBtn">🔊</span>
+        <span id="fullBtn">⛶</span>
+        <span id="menuBtn">⋮</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<label class="choose" for="fileInput">📁 Apni Video Upload Karo</label>
+<input type="file" id="fileInput" accept="video/*" hidden>
+<div class="hint">Progress Dot Pakad Ke Slide Karo<br>Double Tap Left/Right = 10s Aage/Peeche<br>Dabake Rakho + Slide = 2x se 12x Speed</div>
+
+<script>
+const video=document.getElementById('video'), player=document.getElementById('player'),
+centerBtn=document.getElementById('centerBtn'), controls=document.getElementById('controls'),
+fill=document.getElementById('fill'), dot=document.getElementById('dot'), timeText=document.getElementById('time'),
+progress=document.getElementById('progress'), speedBar=document.getElementById('speedBar'),
+animLeft=document.getElementById('animLeft'), animRight=document.getElementById('animRight'),
+titleBar=document.getElementById('titleBar'), titleText=document.getElementById('titleText'),
+menu=document.getElementById('menu'), speedList=document.getElementById('speedList'),
+speedLabel=document.getElementById('speedLabel'), loopLabel=document.getElementById('loopLabel');
+
+let userRate=1;
+
+function fmt(s){let m=Math.floor(s/60),sec=Math.floor(s%60);return m+":"+(sec<10?"0"+sec:sec)}
+
+document.getElementById('fileInput').onchange=e=>{
+  let f=e.target.files[0]; if(!f) return;
+  video.src=URL.createObjectURL(f);
+  video.playbackRate=userRate;
+  video.play();
+  // VIDEO KA NAAM UPAR DIKHAO
+  titleText.textContent=f.name.replace(/\.[^/.]+$/,"");
+  titleBar.classList.add('has-name');
+  updateCenterBtn();
+  setTimeout(hideControls,2500);
+  e.target.value="";
+};
+
+function updateCenterBtn(){
+  let b=centerBtn.querySelector('b');
+  if(video.paused){ b.textContent="▶"; b.classList.add('play-icon'); }
+  else{ b.textContent="❚❚"; b.classList.remove('play-icon'); }
+}
+function togglePlay(){
+  if(!video.src) return;
+  if(video.paused) video.play(); else video.pause();
+  updateCenterBtn(); showControls();
+}
+function menuOpen(){ return menu.classList.contains('show'); }
+function hideControls(){
+  if(menuOpen()) return;
+  if(!video.paused){controls.classList.add('hide'); centerBtn.classList.add('hide'); titleBar.classList.add('hide');}
+}
+function showControls(){ controls.classList.remove('hide'); centerBtn.classList.remove('hide'); titleBar.classList.remove('hide'); }
+
+let isScrubbing=false, wasPaused=false;
+function seekFromEvent(e){
+  let r=progress.getBoundingClientRect();
+  let pos=(e.clientX - r.left) / r.width;
+  if(pos<0) pos=0; if(pos>1) pos=1;
+  if(video.duration){
+    video.currentTime = pos * video.duration;
+    fill.style.width=(pos*100)+"%";
+    dot.style.left=(pos*100)+"%";
+    timeText.textContent=fmt(video.currentTime)+" / "+fmt(video.duration);
+  }
+}
+progress.addEventListener('pointerdown', e=>{
+  e.stopPropagation();
+  isScrubbing=true; wasPaused=video.paused; video.pause();
+  progress.setPointerCapture(e.pointerId);
+  seekFromEvent(e); showControls();
+});
+progress.addEventListener('pointermove', e=>{ if(!isScrubbing) return; e.stopPropagation(); seekFromEvent(e); });
+progress.addEventListener('pointerup', e=>{
+  if(!isScrubbing) return; isScrubbing=false; e.stopPropagation();
+  if(!wasPaused) video.play(); updateCenterBtn(); setTimeout(hideControls,2500);
+});
+progress.addEventListener('pointercancel', ()=>{ isScrubbing=false; if(!wasPaused) video.play(); });
+
+video.ontimeupdate=()=>{
+  if(isScrubbing) return;
+  let p=(video.currentTime/video.duration)*100||0;
+  fill.style.width=p+"%"; dot.style.left=p+"%";
+  timeText.textContent=fmt(video.currentTime)+" / "+fmt(video.duration||0);
+};
+video.onplay=video.onpause=updateCenterBtn;
+
+document.getElementById('volBtn').onclick=e=>{e.stopPropagation(); video.muted=!video.muted; e.target.textContent=video.muted?"🔇":"🔊";};
+
+// 3 DOT MENU
+document.getElementById('menuBtn').onclick=e=>{
+  e.stopPropagation();
+  menu.classList.toggle('show');
+  if(!menuOpen()) speedList.classList.remove('open');
+  showControls();
+};
+menu.addEventListener('pointerdown', e=>e.stopPropagation());
+menu.addEventListener('pointerup', e=>e.stopPropagation());
+menu.addEventListener('click', e=>e.stopPropagation());
+
+document.getElementById('speedItem').onclick=()=>speedList.classList.toggle('open');
+speedList.querySelectorAll('span').forEach(s=>{
+  s.onclick=()=>{
+    userRate=parseFloat(s.dataset.r);
+    video.playbackRate=userRate;
+    speedLabel.textContent=userRate+"x";
+    speedList.querySelectorAll('span').forEach(x=>x.classList.toggle('active', x===s));
+  };
+});
+document.getElementById('loopItem').onclick=()=>{
+  video.loop=!video.loop;
+  loopLabel.textContent=video.loop?"On":"Off";
+};
+document.getElementById('newItem').onclick=()=>{
+  menu.classList.remove('show'); speedList.classList.remove('open');
+  document.getElementById('fileInput').click();
+};
+
+document.getElementById('backBtn').onclick=async e=>{
+  e.stopPropagation();
+  try{
+    if(document.fullscreenElement){ await document.exitFullscreen(); }
+    else if(history.length>1){ history.back(); }
+  }catch(err){}
+};
+
+document.getElementById('fullBtn').onclick=async e=>{
+  e.stopPropagation();
+  try{
+    if(!document.fullscreenElement){
+      await player.requestFullscreen();
+      if(screen.orientation && screen.orientation.lock){ try{ await screen.orientation.lock('landscape'); }catch(err){} }
+    } else {
+      await document.exitFullscreen();
+      if(screen.orientation && screen.orientation.unlock){ try{ screen.orientation.unlock(); }catch(err){} }
+    }
+  }catch(err){}
+};
+document.addEventListener('fullscreenchange', ()=>{
+  if(!document.fullscreenElement && screen.orientation && screen.orientation.unlock){ try{ screen.orientation.unlock(); }catch(e){} }
+});
+
+function showSpeed(v){
+  speedBar.classList.add('show');
+  speedBar.querySelectorAll('span').forEach(s=>{ s.classList.toggle('active', parseInt(s.dataset.v)===v); });
+}
+function hideSpeed(){ speedBar.classList.remove('show'); }
+
+let lastTap=0, lastTapX=0, longPressTimer=null, isLongPress=false, startX=0;
+let singleTapTimer=null;
+const speeds=[2,4,6,8,10,12];
+const DOUBLE_TAP_MS=400;
+
+function showSeek(dir){
+  animLeft.classList.remove('play'); animRight.classList.remove('play');
+  let el=dir==='left'?animLeft:animRight;
+  void el.offsetWidth; el.classList.add('play');
+  video.currentTime += dir==='left' ? -10 : 10;
+}
+
+function isOnButton(e){ return e.target.closest('.back') || e.target.closest('#progress') || e.target.closest('.right-controls') || e.target.closest('.menu'); }
+
+player.addEventListener('pointerdown', e=>{
+  if(isOnButton(e) || isScrubbing) return;
+  startX=e.clientX; isLongPress=false;
+  longPressTimer=setTimeout(()=>{
+    if(menuOpen()) return;
+    if(singleTapTimer){ clearTimeout(singleTapTimer); singleTapTimer=null; lastTap=0; }
+    isLongPress=true; video.playbackRate=2; showSpeed(2);
+    if(navigator.vibrate) navigator.vibrate(40);
+  },450);
+});
+player.addEventListener('pointermove', e=>{
+  if(!isLongPress) return;
+  let dx=e.clientX-startX;
+  let idx=Math.floor(dx/50); if(idx<0) idx=0; if(idx>5) idx=5;
+  let sp=speeds[idx]; video.playbackRate=sp; showSpeed(sp);
+});
+function endPress(e){
+  clearTimeout(longPressTimer);
+  if(isLongPress){ isLongPress=false; video.playbackRate=userRate; hideSpeed(); return; }
+  if(isOnButton(e) || isScrubbing) return;
+  // MENU KHULA HO TO BAHAR TAP PAR BAND KARO
+  if(menuOpen()){ menu.classList.remove('show'); speedList.classList.remove('open'); return; }
+  let now=Date.now();
+  let rect=player.getBoundingClientRect();
+  let x=e.clientX-rect.left;
+  if(lastTap && now-lastTap<DOUBLE_TAP_MS && Math.abs(x-lastTapX)<150){
+    if(singleTapTimer){ clearTimeout(singleTapTimer); singleTapTimer=null; }
+    lastTap=0;
+    showSeek(x < rect.width/2 ? 'left' : 'right');
+    showControls();
+    return;
+  }
+  lastTap=now; lastTapX=x;
+  if(singleTapTimer) clearTimeout(singleTapTimer);
+  singleTapTimer=setTimeout(()=>{ togglePlay(); singleTapTimer=null; lastTap=0; },DOUBLE_TAP_MS+30);
+}
+player.addEventListener('pointerup', endPress);
+player.addEventListener('pointercancel', ()=>{ clearTimeout(longPressTimer); if(isLongPress){video.playbackRate=userRate; hideSpeed(); isLongPress=false;} });
+player.addEventListener('mousemove', showControls);
+</script>
+</body>
+</html>
