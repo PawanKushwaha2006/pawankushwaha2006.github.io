@@ -16,10 +16,19 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
 .title-bar #titleText{display:block;flex:1;min-width:0;color:#fff;font-size:15px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 
 /* SPEED BAR (title ke neeche) */
-.speed-bar{position:absolute;top:46px;left:50%;transform:translateX(-50%);display:none;gap:6px;background:rgba(0,0,0,.7);padding:6px 10px;border-radius:20px;z-index:30}
+.speed-bar{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:none;gap:6px;background:rgba(0,0,0,.7);padding:6px 10px;border-radius:20px;z-index:30}
 .speed-bar.show{display:flex}
 .speed-bar span{color:#aaa;font-size:12px;font-weight:bold;padding:3px 7px;border-radius:12px}
+.speed-bar span.reached{color:#fff}
 .speed-bar span.active{background:#fff;color:#000}
+
+/* BRIGHTNESS / VOLUME INDICATOR */
+.indicator{position:absolute;left:50%;top:22%;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:rgba(0,0,0,.65);padding:10px 16px;border-radius:24px;z-index:35;color:#fff;pointer-events:none}
+.indicator.show{display:flex}
+.indicator .ind-icon{font-size:18px}
+.indicator .ind-track{width:110px;height:4px;background:rgba(255,255,255,.3);border-radius:2px;overflow:hidden}
+.indicator .ind-fill{height:100%;width:0%;background:#fff}
+.indicator .ind-text{font-size:13px;font-weight:bold;min-width:38px;text-align:right}
 
 /* CENTER BUTTON */
 .center-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:42px;height:42px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:20;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.5)}
@@ -78,6 +87,8 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
     <span data-v="12">12x</span>
   </div>
 
+  <div class="indicator" id="indicator"><span class="ind-icon" id="indIcon">☀️</span><div class="ind-track"><div class="ind-fill" id="indFill"></div></div><span class="ind-text" id="indText">0%</span></div>
+
   <div class="center-btn" id="centerBtn"><b>▶</b></div>
 
   <div class="seek-anim left" id="animLeft"><span>◀◀</span><small>10 sec</small></div>
@@ -112,7 +123,7 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
 
 <label class="choose" for="fileInput">📁 Apni Video Upload Karo</label>
 <input type="file" id="fileInput" accept="video/*" hidden>
-<div class="hint">Progress Dot Pakad Ke Slide Karo<br>Double Tap Left/Right = 10s Aage/Peeche<br>Dabake Rakho + Slide = 2x se 12x Speed</div>
+<div class="hint">Progress Dot Pakad Ke Slide Karo<br>Double Tap Left/Right = 10s Aage/Peeche<br>Dabake Rakho + Slide = 2x se 12x Speed<br>Left Side Upar/Niche = Brightness<br>Right Side Upar/Niche = Volume</div>
 
 <script>
 const video=document.getElementById('video'), player=document.getElementById('player'),
@@ -248,14 +259,39 @@ document.addEventListener('fullscreenchange', ()=>{
 
 function showSpeed(v){
   speedBar.classList.add('show');
-  speedBar.querySelectorAll('span').forEach(s=>{ s.classList.toggle('active', parseInt(s.dataset.v)===v); });
+  speedBar.querySelectorAll('span').forEach(s=>{
+    let n=parseInt(s.dataset.v);
+    s.classList.toggle('active', n===v);
+    s.classList.toggle('reached', n<v);
+  });
 }
 function hideSpeed(){ speedBar.classList.remove('show'); }
 
-let lastTap=0, lastTapX=0, longPressTimer=null, isLongPress=false, startX=0;
-let singleTapTimer=null;
+// ---- Brightness (left) / Volume (right) ----
+const indicator=document.getElementById('indicator'), indIcon=document.getElementById('indIcon'),
+indFill=document.getElementById('indFill'), indText=document.getElementById('indText'),
+volBtnEl=document.getElementById('volBtn');
+let brightness=0.5; // 0..1, 0.5 = normal
+let indTimer=null;
+function applyBrightness(){ video.style.filter='brightness('+(0.3+brightness*1.4).toFixed(2)+')'; }
+function showIndicator(icon,pct){
+  clearTimeout(indTimer);
+  indicator.classList.add('show');
+  indIcon.textContent=icon; indFill.style.width=pct+'%'; indText.textContent=Math.round(pct)+'%';
+}
+function hideIndicator(){ clearTimeout(indTimer); indTimer=setTimeout(()=>indicator.classList.remove('show'),500); }
+function updateVolIcon(){ volBtnEl.textContent=(video.muted||video.volume===0)?"🔇":"🔊"; }
+
+let lastTap=0, lastTapX=0, longPressTimer=null, isLongPress=false, startX=0, startY=0;
+let singleTapTimer=null, tracking=false, gesture=null, gestureSide='left', startVal=0;
 const speeds=[2,4,6,8,10,12];
 const DOUBLE_TAP_MS=400;
+const SPEED_STEP=40; // itne px slide par agli speed
+
+function cancelTapTimers(){
+  if(singleTapTimer){ clearTimeout(singleTapTimer); singleTapTimer=null; }
+  lastTap=0;
+}
 
 function showSeek(dir){
   animLeft.classList.remove('play'); animRight.classList.remove('play');
@@ -268,32 +304,72 @@ function isOnButton(e){ return e.target.closest('.back') || e.target.closest('#p
 
 player.addEventListener('pointerdown', e=>{
   if(isOnButton(e) || isScrubbing) return;
-  startX=e.clientX; isLongPress=false;
+  tracking=true; gesture=null; isLongPress=false;
+  startX=e.clientX; startY=e.clientY;
+  let rect=player.getBoundingClientRect();
+  gestureSide=(e.clientX-rect.left) < rect.width/2 ? 'left' : 'right';
+  startVal = gestureSide==='left' ? brightness : video.volume;
   longPressTimer=setTimeout(()=>{
-    if(menuOpen()) return;
-    if(singleTapTimer){ clearTimeout(singleTapTimer); singleTapTimer=null; lastTap=0; }
+    if(!tracking || gesture || menuOpen()) return;
+    cancelTapTimers();
     isLongPress=true; video.playbackRate=2; showSpeed(2);
+    // SCREEN SAAF - controls, naam, center button sab hide
+    controls.classList.add('hide'); centerBtn.classList.add('hide'); titleBar.classList.add('hide');
     if(navigator.vibrate) navigator.vibrate(40);
   },450);
 });
+
 player.addEventListener('pointermove', e=>{
-  if(!isLongPress) return;
-  let dx=e.clientX-startX;
-  let idx=Math.floor(dx/50); if(idx<0) idx=0; if(idx>5) idx=5;
-  let sp=speeds[idx]; video.playbackRate=sp; showSpeed(sp);
+  if(!tracking) return;
+  let dx=e.clientX-startX, dy=e.clientY-startY;
+
+  // Dabake rakh ke slide = speed
+  if(isLongPress){
+    let idx=Math.floor(dx/SPEED_STEP); if(idx<0) idx=0; if(idx>5) idx=5;
+    let sp=speeds[idx]; video.playbackRate=sp; showSpeed(sp);
+    return;
+  }
+
+  // Gesture abhi decide nahi hua
+  if(!gesture){
+    if(Math.abs(dy)>12 && Math.abs(dy)>Math.abs(dx)){
+      gesture='vert'; clearTimeout(longPressTimer); cancelTapTimers();
+    } else if(Math.abs(dx)>12){
+      gesture='ignore'; clearTimeout(longPressTimer); cancelTapTimers();
+    } else return;
+  }
+
+  // Upar/Niche: left = brightness, right = volume
+  if(gesture==='vert'){
+    let rect=player.getBoundingClientRect();
+    let v=startVal - dy/(rect.height*0.7);
+    v=Math.min(1,Math.max(0,v));
+    if(gestureSide==='left'){
+      brightness=v; applyBrightness(); showIndicator('☀️', v*100);
+    } else {
+      video.volume=v; if(v>0) video.muted=false;
+      updateVolIcon(); showIndicator(v===0?'🔇':'🔊', v*100);
+    }
+  }
 });
+
 function endPress(e){
   clearTimeout(longPressTimer);
-  if(isLongPress){ isLongPress=false; video.playbackRate=userRate; hideSpeed(); return; }
-  if(isOnButton(e) || isScrubbing) return;
+  let wasTracking=tracking; tracking=false;
+  if(isLongPress){
+    isLongPress=false; video.playbackRate=userRate; hideSpeed();
+    if(video.paused) showControls();
+    return;
+  }
+  if(gesture){ let g=gesture; gesture=null; if(g==='vert') hideIndicator(); return; }
+  if(!wasTracking || isOnButton(e) || isScrubbing) return;
   // MENU KHULA HO TO BAHAR TAP PAR BAND KARO
   if(menuOpen()){ menu.classList.remove('show'); speedList.classList.remove('open'); return; }
   let now=Date.now();
   let rect=player.getBoundingClientRect();
   let x=e.clientX-rect.left;
   if(lastTap && now-lastTap<DOUBLE_TAP_MS && Math.abs(x-lastTapX)<150){
-    if(singleTapTimer){ clearTimeout(singleTapTimer); singleTapTimer=null; }
-    lastTap=0;
+    cancelTapTimers();
     showSeek(x < rect.width/2 ? 'left' : 'right');
     showControls();
     return;
@@ -303,8 +379,14 @@ function endPress(e){
   singleTapTimer=setTimeout(()=>{ togglePlay(); singleTapTimer=null; lastTap=0; },DOUBLE_TAP_MS+30);
 }
 player.addEventListener('pointerup', endPress);
-player.addEventListener('pointercancel', ()=>{ clearTimeout(longPressTimer); if(isLongPress){video.playbackRate=userRate; hideSpeed(); isLongPress=false;} });
-player.addEventListener('mousemove', showControls);
+player.addEventListener('pointercancel', ()=>{
+  clearTimeout(longPressTimer); tracking=false;
+  if(isLongPress){ video.playbackRate=userRate; hideSpeed(); isLongPress=false; if(video.paused) showControls(); }
+  if(gesture==='vert') hideIndicator();
+  gesture=null;
+});
+player.addEventListener('mousemove', ()=>{ if(!isLongPress && gesture!=='vert') showControls(); });
 </script>
 </body>
-</html>
+                                                                      </html>
+  
