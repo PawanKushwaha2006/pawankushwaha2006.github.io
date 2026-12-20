@@ -1,0 +1,505 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Card Game</title>
+
+<style>
+*{
+ margin:0;
+ padding:0;
+ box-sizing:border-box;
+}
+
+body{
+ font-family:Arial,sans-serif;
+ background:linear-gradient(135deg,#10152e,#27245a);
+ color:white;
+ min-height:100vh;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ padding:15px;
+}
+
+.game{
+ width:100%;
+ max-width:480px;
+ text-align:center;
+}
+
+h1{
+ color:#ffd166;
+ font-size:30px;
+ margin-bottom:8px;
+}
+
+.subtitle{
+ color:#b8c4e7;
+ margin-bottom:20px;
+}
+
+.stats{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:10px;
+ margin-bottom:18px;
+}
+
+.stat{
+ background:#292d59;
+ padding:13px 5px;
+ border-radius:13px;
+ border:1px solid #444a83;
+}
+
+.stat small{
+ display:block;
+ color:#b8c4e7;
+ font-size:12px;
+}
+
+.stat strong{
+ display:block;
+ color:#ffd166;
+ font-size:23px;
+ margin-top:5px;
+}
+
+.levels{
+ display:flex;
+ gap:8px;
+ margin-bottom:15px;
+}
+
+button{
+ cursor:pointer;
+}
+
+.levels button{
+ flex:1;
+ padding:11px 4px;
+ border:0;
+ border-radius:9px;
+ background:#393e70;
+ color:white;
+ font-weight:bold;
+}
+
+.levels button.active{
+ background:#ffd166;
+ color:#222;
+}
+
+.board{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:10px;
+ background:#222650;
+ padding:12px;
+ border-radius:18px;
+ border:1px solid #444a83;
+}
+
+.card{
+ aspect-ratio:1;
+ border:0;
+ border-radius:12px;
+ background:linear-gradient(145deg,#7164e8,#443bb0);
+ font-size:clamp(25px,8vw,40px);
+ color:white;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ transition:transform .2s,background .2s;
+ user-select:none;
+}
+
+.card:active{
+ transform:scale(.94);
+}
+
+.card.open{
+ background:#f5f5ff;
+ color:#222;
+ transform:rotateY(180deg);
+}
+
+.card.matched{
+ background:#2ecc91;
+ color:white;
+ cursor:default;
+}
+
+.card:disabled{
+ opacity:1;
+}
+
+.actions{
+ display:flex;
+ gap:10px;
+ margin-top:18px;
+}
+
+.actions button{
+ flex:1;
+ padding:14px;
+ border:0;
+ border-radius:11px;
+ font-weight:bold;
+ font-size:15px;
+}
+
+#restart{
+ background:#ffd166;
+ color:#222;
+}
+
+#hint{
+ background:#444a83;
+ color:white;
+}
+
+.message{
+ color:#ffd166;
+ margin-top:18px;
+ min-height:24px;
+ font-weight:bold;
+}
+
+.overlay{
+ position:fixed;
+ inset:0;
+ background:#000b;
+ display:none;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+}
+
+.result{
+ background:#292d59;
+ border:1px solid #6269a0;
+ padding:30px;
+ border-radius:20px;
+ width:100%;
+ max-width:330px;
+ text-align:center;
+}
+
+.result h2{
+ color:#ffd166;
+ font-size:30px;
+ margin-bottom:15px;
+}
+
+.result p{
+ margin:12px;
+ font-size:18px;
+}
+
+.result button{
+ width:100%;
+ padding:14px;
+ margin-top:15px;
+ background:#ffd166;
+ border:0;
+ border-radius:10px;
+ font-weight:bold;
+ font-size:16px;
+}
+
+@media(max-width:350px){
+ .board{gap:7px;padding:8px}
+ .card{border-radius:8px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+<h1>🧠 Memory Match</h1>
+<p class="subtitle">Find the matching emoji pairs!</p>
+
+<div class="stats">
+ <div class="stat">
+  <small>MOVES</small>
+  <strong id="moves">0</strong>
+ </div>
+ <div class="stat">
+  <small>TIME</small>
+  <strong id="time">00:00</strong>
+ </div>
+ <div class="stat">
+  <small>BEST</small>
+  <strong id="best">-</strong>
+ </div>
+</div>
+
+<div class="levels">
+ <button class="active" data-level="easy">Easy</button>
+ <button data-level="medium">Medium</button>
+ <button data-level="hard">Hard</button>
+</div>
+
+<div class="board" id="board"></div>
+
+<div class="actions">
+ <button id="restart">🔄 Restart</button>
+ <button id="hint">💡 Hint</button>
+</div>
+
+<div class="message" id="message">
+ Find two matching cards!
+</div>
+
+</div>
+
+<div class="overlay" id="overlay">
+ <div class="result">
+  <h2>🎉 You Won!</h2>
+  <p>Moves: <b id="finalMoves">0</b></p>
+  <p>Time: <b id="finalTime">00:00</b></p>
+  <p>Score: <b id="finalScore">0</b></p>
+  <button onclick="newGame()">PLAY AGAIN</button>
+ </div>
+</div>
+
+<script>
+const emojis=[
+ "🐶","🐱","🦊","🐼",
+ "🐸","🦁","🐵","🐰",
+ "🐯","🐨","🐷","🐮",
+ "🦄","🐙","🦋","🐢"
+];
+
+const board=document.getElementById("board");
+const movesEl=document.getElementById("moves");
+const timeEl=document.getElementById("time");
+const bestEl=document.getElementById("best");
+const message=document.getElementById("message");
+const overlay=document.getElementById("overlay");
+
+let level="easy";
+let totalPairs=8;
+let cards=[];
+let first=null;
+let second=null;
+let moves=0;
+let matched=0;
+let seconds=0;
+let locked=false;
+let started=false;
+let timer=null;
+let best=Number(localStorage.getItem("memoryBest_easy"))||0;
+
+function shuffle(arr){
+ return arr.sort(()=>Math.random()-.5);
+}
+
+function formatTime(s){
+ let m=Math.floor(s/60);
+ let sec=s%60;
+ return String(m).padStart(2,"0")+":"+
+        String(sec).padStart(2,"0");
+}
+
+function updateBest(){
+ best=Number(localStorage.getItem("memoryBest_"+level))||0;
+ bestEl.textContent=best||"-";
+}
+
+function startTimer(){
+ if(started)return;
+ started=true;
+
+ timer=setInterval(()=>{
+  seconds++;
+  timeEl.textContent=formatTime(seconds);
+ },1000);
+}
+
+function newGame(){
+ clearInterval(timer);
+
+ overlay.style.display="none";
+
+ first=null;
+ second=null;
+ moves=0;
+ matched=0;
+ seconds=0;
+ locked=false;
+ started=false;
+
+ clearInterval(timer);
+ timer=null;
+
+ totalPairs=level==="easy"?6:
+            level==="medium"?8:12;
+
+ let selected=emojis.slice(0,totalPairs);
+ cards=shuffle([...selected,...selected]);
+
+ movesEl.textContent="0";
+ timeEl.textContent="00:00";
+ board.innerHTML="";
+ message.textContent="Find matching pairs!";
+
+ board.style.gridTemplateColumns=
+  totalPairs===6?"repeat(3,1fr)":"repeat(4,1fr)";
+
+ cards.forEach((emoji,index)=>{
+  const card=document.createElement("button");
+  card.className="card";
+  card.textContent="❓";
+  card.dataset.emoji=emoji;
+  card.dataset.index=index;
+  card.setAttribute("aria-label","Hidden card");
+
+  card.onclick=()=>flipCard(card);
+
+  board.appendChild(card);
+ });
+
+ updateBest();
+}
+
+function flipCard(card){
+ if(locked||card.classList.contains("open")||
+    card.classList.contains("matched"))return;
+
+ startTimer();
+
+ card.textContent=card.dataset.emoji;
+ card.classList.add("open");
+
+ if(!first){
+  first=card;
+  return;
+ }
+
+ second=card;
+ moves++;
+ movesEl.textContent=moves;
+
+ checkMatch();
+}
+
+function checkMatch(){
+ locked=true;
+
+ if(first.dataset.emoji===second.dataset.emoji){
+
+  first.classList.add("matched");
+  second.classList.add("matched");
+
+  first.disabled=true;
+  second.disabled=true;
+
+  matched++;
+  first=null;
+  second=null;
+  locked=false;
+
+  message.textContent="✨ Perfect Match!";
+
+  if(matched===totalPairs){
+   winGame();
+  }
+
+ }else{
+
+  message.textContent="❌ Not matched! Try again.";
+
+  setTimeout(()=>{
+   first.textContent="❓";
+   second.textContent="❓";
+
+   first.classList.remove("open");
+   second.classList.remove("open");
+
+   first=null;
+   second=null;
+   locked=false;
+  },800);
+ }
+}
+
+function winGame(){
+ clearInterval(timer);
+
+ let score=Math.max(1000-moves*15-seconds*3,100);
+
+ let oldBest=Number(
+  localStorage.getItem("memoryBest_"+level)
+ )||0;
+
+ if(score>oldBest){
+  localStorage.setItem("memoryBest_"+level,score);
+ }
+
+ updateBest();
+
+ document.getElementById("finalMoves").textContent=moves;
+ document.getElementById("finalTime").textContent=formatTime(seconds);
+ document.getElementById("finalScore").textContent=score;
+
+ setTimeout(()=>{
+  overlay.style.display="flex";
+ },500);
+
+ message.textContent="🏆 All pairs matched!";
+}
+
+function hint(){
+ if(locked)return;
+
+ let hidden=[...board.querySelectorAll(".card")]
+  .filter(c=>!c.classList.contains("matched")&&
+             !c.classList.contains("open"));
+
+ if(hidden.length<2)return;
+
+ locked=true;
+
+ hidden.forEach(c=>{
+  c.textContent=c.dataset.emoji;
+  c.classList.add("open");
+ });
+
+ message.textContent="👀 Remember the cards!";
+
+ setTimeout(()=>{
+  hidden.forEach(c=>{
+   c.textContent="❓";
+   c.classList.remove("open");
+  });
+
+  locked=false;
+ },1200);
+}
+
+document.querySelectorAll(".levels button").forEach(btn=>{
+ btn.onclick=()=>{
+  document.querySelectorAll(".levels button")
+   .forEach(b=>b.classList.remove("active"));
+
+  btn.classList.add("active");
+  level=btn.dataset.level;
+  newGame();
+ };
+});
+
+document.getElementById("restart").onclick=newGame;
+document.getElementById("hint").onclick=hint;
+
+newGame();
+</script>
+
+</body>
+</html>
