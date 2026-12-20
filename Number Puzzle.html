@@ -1,0 +1,211 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number Puzzle</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ min-height:100vh;background:linear-gradient(135deg,#101827,#202d46);
+ color:white;font-family:Arial,sans-serif;
+ display:flex;justify-content:center;align-items:center;padding:18px
+}
+.game{width:100%;max-width:430px;text-align:center}
+h1{font-size:28px;margin-bottom:8px}
+.sub{color:#aebbd0;margin-bottom:20px;font-size:14px}
+.levels{display:flex;gap:8px;margin-bottom:18px}
+.level{
+ flex:1;padding:12px 4px;border:1px solid #40516b;
+ border-radius:11px;background:#263650;color:white;
+ font-weight:bold;cursor:pointer
+}
+.level.active{background:#ff8a35;color:#171717;border-color:#ff8a35}
+.stats{display:flex;gap:10px;margin-bottom:18px}
+.stat{flex:1;background:#263650;padding:13px 5px;border-radius:13px}
+.stat small{display:block;color:#aebbd0;font-size:11px;margin-bottom:5px}
+.stat strong{font-size:21px}
+.board{
+ display:grid;gap:8px;background:#17243a;padding:10px;
+ border-radius:18px;border:1px solid #344866;
+ box-shadow:0 15px 35px #0005
+}
+.tile{
+ aspect-ratio:1;background:linear-gradient(145deg,#4388ff,#2861d6);
+ border:0;border-radius:10px;color:white;
+ font-size:clamp(19px,6vw,30px);font-weight:bold;
+ cursor:pointer;box-shadow:0 4px 0 #19469e
+}
+.tile:active{transform:scale(.94)}
+.tile.empty{background:transparent;box-shadow:none;cursor:default}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.action{
+ padding:14px;border:0;border-radius:12px;
+ background:#263650;color:white;font-size:15px;
+ font-weight:bold;cursor:pointer
+}
+.primary{background:#ff8a35;color:#171717}
+.message{margin-top:17px;color:#b8c8df;font-size:14px;min-height:20px}
+.overlay{
+ position:fixed;inset:0;background:#000b;display:none;
+ align-items:center;justify-content:center;padding:20px
+}
+.popup{background:#263650;padding:28px;border-radius:20px;width:100%;max-width:320px}
+.popup h2{margin-bottom:12px}
+.popup p{color:#c6d2e4;margin-bottom:20px;line-height:1.5}
+@media(max-width:360px){.board{gap:5px;padding:7px}.tile{border-radius:7px}}
+</style>
+</head>
+<body>
+<div class="game">
+ <h1>🔢 Number Puzzle</h1>
+ <p class="sub">Arrange numbers in the correct order</p>
+
+ <div class="levels">
+  <button class="level active" onclick="setLevel(3,this)">Easy<br><small>3×3</small></button>
+  <button class="level" onclick="setLevel(4,this)">Medium<br><small>4×4</small></button>
+  <button class="level" onclick="setLevel(5,this)">Hard<br><small>5×5</small></button>
+ </div>
+
+ <div class="stats">
+  <div class="stat"><small>MOVES</small><strong id="moves">0</strong></div>
+  <div class="stat"><small>TIME</small><strong id="time">00:00</strong></div>
+ </div>
+
+ <div class="board" id="board"></div>
+
+ <div class="buttons">
+  <button class="action primary" onclick="newGame()">↻ New Game</button>
+  <button class="action" onclick="togglePause()" id="pauseBtn">Ⅱ Pause</button>
+  <button class="action" onclick="showHint()">💡 Hint</button>
+  <button class="action" onclick="resetGame()">⟲ Restart</button>
+ </div>
+ <p class="message" id="message">Tap a number next to the empty space.</p>
+</div>
+
+<div class="overlay" id="overlay">
+ <div class="popup">
+  <h2>🎉 Puzzle Solved!</h2>
+  <p id="popupText">Congratulations!</p>
+  <button class="action primary" onclick="newGame()">Play Again</button>
+ </div>
+</div>
+
+<script>
+let size=3,tiles=[],initial=[],moves=0,seconds=0;
+let timer=null,paused=false,won=false;
+
+function setLevel(n,btn){
+ size=n;
+ document.querySelectorAll(".level").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+ newGame();
+}
+
+function getMoves(arr){
+ let empty=arr.indexOf(0);
+ let r=Math.floor(empty/size),c=empty%size;
+ let list=[];
+ if(r>0)list.push(empty-size);
+ if(r<size-1)list.push(empty+size);
+ if(c>0)list.push(empty-1);
+ if(c<size-1)list.push(empty+1);
+ return list;
+}
+
+function shuffle(){
+ let total=size*size;
+ let arr=Array.from({length:total-1},(_,i)=>i+1);
+ arr.push(0);
+ for(let i=0;i<1500;i++){
+  let options=getMoves(arr);
+  let next=options[Math.floor(Math.random()*options.length)];
+  let empty=arr.indexOf(0);
+  [arr[next],arr[empty]]=[arr[empty],arr[next]];
+ }
+ return arr;
+}
+
+function newGame(){
+ clearInterval(timer);
+ tiles=shuffle();
+ initial=[...tiles];
+ moves=0;seconds=0;paused=false;won=false;
+ document.getElementById("overlay").style.display="none";
+ document.getElementById("pauseBtn").textContent="Ⅱ Pause";
+ document.getElementById("message").textContent="Tap a number next to the empty space.";
+ updateStats();render();startTimer();
+}
+
+function startTimer(){
+ clearInterval(timer);
+ timer=setInterval(()=>{
+  if(!paused&&!won){seconds++;updateStats()}
+ },1000);
+}
+
+function updateStats(){
+ document.getElementById("moves").textContent=moves;
+ let m=String(Math.floor(seconds/60)).padStart(2,"0");
+ let s=String(seconds%60).padStart(2,"0");
+ document.getElementById("time").textContent=m+":"+s;
+}
+
+function render(){
+ let board=document.getElementById("board");
+ board.style.gridTemplateColumns=`repeat(${size},1fr)`;
+ board.innerHTML="";
+ tiles.forEach((n,i)=>{
+  let btn=document.createElement("button");
+  btn.className="tile"+(n===0?" empty":"");
+  btn.textContent=n||"";
+  btn.disabled=paused||won||n===0;
+  btn.onclick=()=>move(i);
+  board.appendChild(btn);
+ });
+}
+
+function move(i){
+ if(paused||won)return;
+ let empty=tiles.indexOf(0);
+ if(!getMoves(tiles).includes(i))return;
+ [tiles[i],tiles[empty]]=[tiles[empty],tiles[i]];
+ moves++;updateStats();render();
+ if(tiles.every((n,i)=>n===(i===size*size-1?0:i+1)))finish();
+}
+
+function finish(){
+ won=true;clearInterval(timer);
+ document.getElementById("popupText").textContent=
+ `Level completed! Moves: ${moves} | Time: ${document.getElementById("time").textContent}`;
+ document.getElementById("overlay").style.display="flex";
+}
+
+function togglePause(){
+ if(won)return;
+ paused=!paused;
+ document.getElementById("pauseBtn").textContent=paused?"▶ Resume":"Ⅱ Pause";
+ document.getElementById("message").textContent=paused?"Game paused":"Game resumed";
+ render();
+}
+
+function resetGame(){
+ clearInterval(timer);
+ tiles=[...initial];moves=0;seconds=0;paused=false;won=false;
+ document.getElementById("overlay").style.display="none";
+ document.getElementById("pauseBtn").textContent="Ⅱ Pause";
+ updateStats();render();startTimer();
+}
+
+function showHint(){
+ if(paused||won)return;
+ let options=getMoves(tiles);
+ let best=options.find(i=>tiles[i]===i+1);
+ if(best===undefined)best=options[0];
+ document.getElementById("message").textContent="Hint: Try moving number "+tiles[best]+".";
+}
+newGame();
+</script>
+</body>
+</html>
