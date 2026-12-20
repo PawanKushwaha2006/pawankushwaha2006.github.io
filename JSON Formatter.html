@@ -1,0 +1,359 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON Formatter & Validator</title>
+
+<style>
+*{
+ margin:0;
+ padding:0;
+ box-sizing:border-box;
+}
+
+body{
+ font-family:Arial,sans-serif;
+ background:#101827;
+ color:#fff;
+ min-height:100vh;
+ padding:20px;
+}
+
+.container{
+ max-width:950px;
+ margin:auto;
+}
+
+header{
+ text-align:center;
+ padding:25px 10px;
+}
+
+.logo{
+ font-size:42px;
+}
+
+h1{
+ color:#65dfc1;
+ margin:10px 0;
+ font-size:29px;
+}
+
+header p{
+ color:#a9b7ca;
+ font-size:14px;
+}
+
+.panel{
+ background:#1c293c;
+ border:1px solid #34445b;
+ border-radius:15px;
+ padding:18px;
+ margin-bottom:18px;
+}
+
+.top{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:10px;
+ margin-bottom:12px;
+}
+
+.top h3{
+ font-size:16px;
+}
+
+.top span{
+ color:#8e9eb5;
+ font-size:12px;
+}
+
+textarea{
+ width:100%;
+ min-height:300px;
+ resize:vertical;
+ background:#101a2a;
+ color:#b8f5d9;
+ border:1px solid #3b4c65;
+ border-radius:10px;
+ padding:15px;
+ font-family:monospace;
+ font-size:14px;
+ line-height:1.7;
+ outline:none;
+}
+
+textarea:focus{
+ border-color:#65dfc1;
+}
+
+.buttons{
+ display:flex;
+ flex-wrap:wrap;
+ gap:10px;
+ margin-top:15px;
+}
+
+button{
+ border:0;
+ border-radius:8px;
+ padding:12px 16px;
+ font-size:13px;
+ font-weight:bold;
+ cursor:pointer;
+ background:#34445d;
+ color:white;
+}
+
+button:active{
+ transform:scale(.97);
+}
+
+.primary{
+ background:#65dfc1;
+ color:#10252a;
+}
+
+.danger{
+ background:#a83e50;
+}
+
+.result{
+ margin-top:15px;
+ padding:13px;
+ border-radius:9px;
+ font-size:14px;
+ display:none;
+ line-height:1.6;
+ word-break:break-word;
+}
+
+.success{
+ background:#123e32;
+ color:#6dffca;
+}
+
+.error{
+ background:#481e2a;
+ color:#ff9da9;
+}
+
+.info{
+ color:#91a5c0;
+ font-size:12px;
+ margin-top:12px;
+ line-height:1.6;
+}
+
+footer{
+ text-align:center;
+ color:#64748b;
+ font-size:12px;
+ margin-top:25px;
+}
+
+@media(max-width:500px){
+ body{padding:12px}
+ h1{font-size:23px}
+ textarea{min-height:250px;font-size:12px}
+ button{flex:1;padding:12px 8px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+ <div class="logo">🧩</div>
+ <h1>JSON Formatter</h1>
+ <p>Format, Validate & Minify JSON Data</p>
+</header>
+
+<div class="panel">
+
+<div class="top">
+ <h3>📝 Input JSON</h3>
+ <span id="inputCount">0 characters</span>
+</div>
+
+<textarea id="input" placeholder='Paste your JSON here...
+
+Example:
+{"name":"Pawan","age":20}'></textarea>
+
+<div class="buttons">
+ <button class="primary" onclick="formatJSON()">✨ Beautify</button>
+ <button onclick="minifyJSON()">⚡ Minify</button>
+ <button onclick="validateJSON()">✓ Validate</button>
+ <button onclick="loadSample()">📄 Sample</button>
+ <button class="danger" onclick="clearAll()">✕ Clear</button>
+</div>
+
+<div id="result" class="result"></div>
+
+</div>
+
+<div class="panel">
+
+<div class="top">
+ <h3>📦 Output JSON</h3>
+ <span id="outputCount">0 characters</span>
+</div>
+
+<textarea id="output" placeholder="Formatted JSON will appear here..." readonly></textarea>
+
+<div class="buttons">
+ <button class="primary" onclick="copyJSON()">📋 Copy Output</button>
+ <button onclick="downloadJSON()">⬇ Download JSON</button>
+</div>
+
+<div class="info">
+Tip: Beautify makes JSON readable. Minify removes unnecessary spaces and line breaks.
+</div>
+
+</div>
+
+<footer>
+JSON Formatter & Validator • Free Browser Tool
+</footer>
+
+</div>
+
+<script>
+
+const input=document.getElementById("input");
+const output=document.getElementById("output");
+const result=document.getElementById("result");
+
+input.addEventListener("input",()=>{
+ document.getElementById("inputCount").textContent=
+ input.value.length+" characters";
+});
+
+function showResult(message,type){
+ result.textContent=message;
+ result.className="result "+type;
+ result.style.display="block";
+}
+
+function getJSON(){
+ const text=input.value.trim();
+
+ if(!text){
+  throw new Error("Please enter JSON data first.");
+ }
+
+ return JSON.parse(text);
+}
+
+function formatJSON(){
+ try{
+  const data=getJSON();
+  output.value=JSON.stringify(data,null,4);
+  updateOutput();
+  showResult("✓ JSON formatted successfully!","success");
+ }catch(e){
+  showResult("✕ "+e.message,"error");
+ }
+}
+
+function minifyJSON(){
+ try{
+  const data=getJSON();
+  output.value=JSON.stringify(data);
+  updateOutput();
+  showResult("✓ JSON minified successfully!","success");
+ }catch(e){
+  showResult("✕ "+e.message,"error");
+ }
+}
+
+function validateJSON(){
+ try{
+  getJSON();
+  showResult("✓ Valid JSON! No syntax errors found.","success");
+ }catch(e){
+  showResult("✕ Invalid JSON: "+e.message,"error");
+ }
+}
+
+function updateOutput(){
+ document.getElementById("outputCount").textContent=
+ output.value.length+" characters";
+}
+
+async function copyJSON(){
+ if(!output.value){
+  showResult("Nothing to copy!","error");
+  return;
+ }
+
+ try{
+  await navigator.clipboard.writeText(output.value);
+  showResult("✓ JSON copied to clipboard!","success");
+ }catch(e){
+  output.select();
+  document.execCommand("copy");
+  showResult("✓ Copied!","success");
+ }
+}
+
+function downloadJSON(){
+ if(!output.value){
+  showResult("Nothing to download!","error");
+  return;
+ }
+
+ const blob=new Blob([output.value],{
+  type:"application/json"
+ });
+
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+
+ a.href=url;
+ a.download="formatted-data.json";
+ a.click();
+
+ URL.revokeObjectURL(url);
+ showResult("✓ JSON file downloaded!","success");
+}
+
+function loadSample(){
+ input.value=JSON.stringify({
+  name:"Pawan",
+  profession:"Developer",
+  country:"India",
+  skills:["HTML","CSS","JavaScript"],
+  projects:{
+   website:"CodeNix",
+   type:"Programming Tutorial"
+  },
+  active:true
+ });
+
+ document.getElementById("inputCount").textContent=
+ input.value.length+" characters";
+
+ formatJSON();
+}
+
+function clearAll(){
+ input.value="";
+ output.value="";
+ result.style.display="none";
+
+ document.getElementById("inputCount").textContent="0 characters";
+ document.getElementById("outputCount").textContent="0 characters";
+}
+
+</script>
+
+</body>
+</html>
